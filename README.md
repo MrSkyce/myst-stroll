@@ -1,40 +1,42 @@
 # Myst Stroll
 
-Se promener librement sur l'île de Myst dans Unity, à partir de **sa propre copie installée** de *realMyst: Masterpiece Edition*.
+Walk freely around Myst Island in Unity, using **your own installed copy** of *realMyst: Masterpiece Edition*.
 
-Ce dépôt ne contient que des outils et des scripts : **aucun modèle, texture ou autre fichier du jeu**. Chacun les extrait de son installation, pour un usage personnel. Ce projet n'est pas affilié à Cyan.
+This repository contains only tools and scripts: **no models, textures or other game files**. Everyone extracts those from their own installation, for personal use. This project is not affiliated with Cyan.
 
-## Prérequis
+## Requirements
 
-- *realMyst: Masterpiece Edition* installé
+- *realMyst: Masterpiece Edition*, installed
 - Unity 6 (6000.0 LTS)
 - Python 3.12
 
-## Installation
+## Setup
 
 ```sh
 python3 -m venv tools/venv
 tools/venv/bin/pip install UnityPy numpy Pillow
-tools/venv/bin/python tools/export_gltf.py "<dossier du jeu>/realMyst_Data" MystExplorer/Assets/Island
+tools/venv/bin/python tools/export_gltf.py "<game folder>/realMyst_Data" MystExplorer/Assets/Island
 ```
 
-Ouvrir ensuite `MystExplorer` dans Unity, lancer **Island > Build Scene**, ouvrir `Assets/Scenes/Island.unity`, puis **Play**.
+Then open `MystExplorer` in Unity, run **Island > Build Scene**, open `Assets/Scenes/Island.unity` and press **Play**.
 
-## Commandes
+Building the scene again replaces it, including any change made by hand in the editor.
 
-| Touche | Action |
+## Controls
+
+| Key | Action |
 |---|---|
-| ZQSD / WASD, souris | se déplacer, regarder |
-| Maj | courir |
-| Espace | sauter |
-| E | ouvrir ou fermer une porte |
-| F | voler à travers les murs |
-| T | afficher ou masquer l'intérieur de la tour |
-| R | revenir au départ |
-| Échap | libérer la souris |
+| WASD / ZQSD, mouse | move, look around |
+| Shift | run |
+| Space | jump |
+| E | open or close a door |
+| F | fly through walls |
+| T | show or hide the tower interior |
+| R | return to the start |
+| Esc | release the mouse |
 
-## Organisation
+## Layout
 
-- `tools/export_gltf.py` : extraction vers glTF (décor, collisions, lumières, portes)
-- `tools/check_*.py`, `tools/*Check.cs` : contrôles (trous, murs invisibles, trajets, seuils). Les `.cs` se copient dans `MystExplorer/Assets/Editor` le temps du test.
-- `MystExplorer/` : projet Unity (construction de la scène, joueur, portes, zones, shaders)
+- `tools/export_gltf.py`: extraction to glTF (scenery, collisions, lights, doors)
+- `tools/check_*.py`, `tools/*Check.cs`: checks (holes, invisible walls, routes, doorsteps). Copy the `.cs` files into `MystExplorer/Assets/Editor` while testing.
+- `MystExplorer/`: Unity project (scene builder, player, doors, zones, shaders)

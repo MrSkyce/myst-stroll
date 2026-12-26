@@ -1,0 +1,21 @@
+# Game files and everything generated from them: personal use, never publish
+/MystExplorer/Assets/Island/
+/MystExplorer/Assets/Island.meta
+/MystExplorer/Assets/Foliage/
+/MystExplorer/Assets/Foliage.meta
+/MystExplorer/Assets/Scenes/
+/MystExplorer/Assets/Scenes.meta
+*.gltf
+*.glb
+*.bin
+*.assets
+*.resS
+*.png
+*.jpg
+/backup/
+/export/
+/.testcopy/
+
+# Local tools
+/tools/venv/
+__pycache__/

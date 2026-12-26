@@ -1,0 +1,273 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+/// Menu "Island > Build Scene": assembles the explorable scene from the exported files.
+public static class IslandBuilder
+{
+    const string Dir = "Assets/Island/", ScenePath = "Assets/Scenes/Island.unity";
+    const float SeaLevel = -8.1f;
+
+    [Serializable] class LightList { public LightInfo[] lights; }
+    [Serializable] class LightInfo { public string name; public int type; public float[] position, forward, color; public float intensity, range, spotAngle; }
+
+    [MenuItem("Island/Build Scene")]
+    public static void Build()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var visuals = AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "island.gltf");
+        var collision = AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "colliders.gltf");
+        if (visuals == null || collision == null)
+        {
+            Debug.LogError("Island: glTF files are not imported. Check that the glTFast package is installed, then right-click Assets/Island > Reimport.");
+            return;
+        }
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        var island = (GameObject)PrefabUtility.InstantiatePrefab(visuals);
+        foreach (var t in island.GetComponentsInChildren<Transform>(true))
+            GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+
+        var solid = (GameObject)PrefabUtility.InstantiatePrefab(collision);
+        foreach (var filter in solid.GetComponentsInChildren<MeshFilter>(true))
+        {
+            filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            var r = filter.GetComponent<MeshRenderer>();
+            if (r != null) r.enabled = false;
+        }
+
+        // The rotating-tower interior sits beside the mountain and is reached through the library passage.
+        var tower = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystTower").gameObject.AddComponent<VisibleInside>();
+        tower.areas = new[] { Area(-46, -1, -13, -28.5f, 33, 4), Area(-29, -.7f, -7.2f, -20, 2.5f, -2.2f) };
+        tower.Refresh(Vector3.zero);
+        // The secret fireplace room sticks out of the library wall: show it only from inside the library.
+        var fireplace = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystFireplace").gameObject.AddComponent<VisibleInside>();
+        fireplace.areas = new[] { Area(-17.5f, -1.5f, -9.4f, -8.2f, 4, -2.1f) };
+        fireplace.also = island.GetComponentsInChildren<Transform>(true).Where(t => t.name == "danro" || t.name == "danrocover").Select(t => t.gameObject).ToArray();
+        fireplace.Refresh(Vector3.zero);
+        AddDoors(island, solid);
+        var sea = AddSea();
+        // The generator tunnel and the stairs below the dock occupy the same place.
+        GameObject[] Named(params string[] names) => island.GetComponentsInChildren<Transform>(true).Concat(solid.GetComponentsInChildren<Transform>(true)).Where(t => names.Any(n => t.name == n || t.name.StartsWith(n + "_"))).Select(t => t.gameObject).ToArray();
+        GameObject[] AllBut(params string[] names) => new[] { island, solid }.SelectMany(r => Groups(r.transform)).Where(t => !names.Contains(t.name)).Select(t => t.gameObject).Append(sea).ToArray();
+        var caves = new GameObject("UndergroundZones").AddComponent<UndergroundZones>();
+        var room = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystImagerRm");
+        caves.hideOutside = Named("InteriorCollision4Door", "tunnel_stair_partition", "MystGeneratorRm", "MystGenControlRm")
+            .Concat(room.GetComponentsInChildren<Renderer>(true).Where(r => r.bounds.max.z < -9.4f).Select(r => r.gameObject)).ToArray();
+        caves.zones = new[]
+        {
+            // Generator hut and its stairs, then everything below, where only the caves themselves are shown.
+            new UndergroundZones.Zone { entrance = Area(16.5f, -5.5f, -11.3f, 19.9f, -2.4f, -9.4f), extent = new[] { Area(16.5f, -5.6f, -11.4f, 20.1f, -2.3f, -9.2f), Area(10.9f, -10, -12.6f, 17, -3.5f, -9) }, hideInside = Named("MystImagerRm", "collidefaces", "CliffrockPrefab", "MystGeneratorRm", "MystGenControlRm") },
+            new UndergroundZones.Zone { from = 0, sunless = true, entrance = Area(-2, -14, -13.5f, 11.2f, -7.2f, -4), extent = new[] { Area(-2, -14, -13.5f, 11.2f, -7.2f, -4), Area(-90, -25, -38, 11.2f, -8, 9) }, hideInside = AllBut("MystGenPassageway", "MystGenControlRm", "MystGeneratorRm"), keep = Named("powerplantbody", "powerbase") },
+            // Stairs below the dock, then the round room.
+            new UndergroundZones.Zone { entrance = Area(-1.6f, -8.4f, -13, 1.9f, -4.2f, 17.2f), extent = new[] { Area(-1.7f, -8.4f, -13, 2, -4.2f, 17.4f) }, hideInside = Named("MystGenPassageway", "MystGenControlRm", "MystGeneratorRm") },
+            new UndergroundZones.Zone { from = 2, sunless = true, entrance = Area(-1.1f, -14.5f, -13, 1.4f, -8.2f, 0), extent = new[] { Area(-1.1f, -14.5f, -13, 1.4f, -8.1f, 0), Area(-10.5f, -14.5f, -28, 10.5f, -7.5f, -8.5f) }, hideInside = AllBut("MystImagerRm") },
+            // Library and its passage, then tower: the mountain runs straight through them.
+            new UndergroundZones.Zone { seesOutside = true, entrance = Area(-29, -1.2f, -9.4f, -8.6f, 2.8f, -2), extent = new[] { Area(-29, -1.2f, -9.4f, -8.6f, 2.8f, -2) }, hideInside = Named("MystMountainPrefab", "baseFULLIsland-HallwayHole") },
+            new UndergroundZones.Zone { sunless = true, entrance = Area(-46, -1, -13, -28.9f, 33, 4), extent = new[] { Area(-46, -1, -13, -28.9f, 33, 4) }, hideInside = Named("MystMountainPrefab", "librarybody", "LibraryBodyWork-BackWall", "baseFULLIsland-HallwayHole", "base") },
+        };
+        PaintTerrain(island);
+        CutFoliage(island);
+        caves.sun = AddLights();
+        AddPlayer();
+
+        var haze = new Color(.70f, .60f, .53f);
+        var sky = Asset("Assets/Sky.mat", "Explorer/Hazy Sky");
+        sky.SetColor("_Horizon", haze);
+        RenderSettings.skybox = sky;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(.74f, .69f, .66f);
+        RenderSettings.ambientEquatorColor = new Color(.62f, .55f, .50f);
+        RenderSettings.ambientGroundColor = new Color(.40f, .34f, .30f);
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = haze;
+        RenderSettings.fogDensity = .0065f;
+
+        Directory.CreateDirectory("Assets/Scenes");
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        Debug.Log("Island: scene ready. Press Play.");
+    }
+
+    [Serializable] class DoorList { public DoorInfo[] doors; }
+    [Serializable] class DoorInfo { public string prefix, group; public float[] pivot, endPivot, endRotation; public float seconds; }
+
+    static void AddDoors(GameObject island, GameObject solid)
+    {
+        var parent = new GameObject("Doors").transform;
+        var all = island.GetComponentsInChildren<Transform>(true).Concat(solid.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("Door")).ToArray();
+        foreach (var i in JsonUtility.FromJson<DoorList>(File.ReadAllText(Dir + "doors.json")).doors)
+        {
+            var d = new GameObject(i.prefix + i.group).AddComponent<Door>();
+            d.transform.SetParent(parent);
+            d.transform.position = V(i.pivot);
+            d.group = i.group;
+            d.pivot = V(i.pivot);
+            d.endPivot = V(i.endPivot);
+            d.endRotation = new Quaternion(i.endRotation[0], i.endRotation[1], i.endRotation[2], i.endRotation[3]);
+            d.seconds = i.seconds;
+            if (i.group == "library-secret") d.keepOpen = Area(-46, -1, -13, -14.9f, 33, 4);
+            d.parts = all.Where(t => t.name.StartsWith(i.prefix)).ToArray();
+            foreach (var p in d.parts) GameObjectUtility.SetStaticEditorFlags(p.gameObject, 0);
+            Debug.Log($"Island: door {i.prefix}{i.group} parts {d.parts.Length} solid {d.parts.Count(p => p.GetComponent<Collider>() != null)}");
+        }
+    }
+
+    [Serializable] class TerrainInfo { public string material; public float[] tiling; public float heightWeight, paintWeight, sharpness; }
+
+    static void PaintTerrain(GameObject island)
+    {
+        var info = JsonUtility.FromJson<TerrainInfo>(File.ReadAllText(Dir + "terrain.json"));
+        const string path = "Assets/Terrain.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find("Explorer/Terrain Blend")), path);
+        for (int i = 1; i <= 4; i++)
+        {
+            m.SetTexture("_Layer" + i, AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}textures/terrain_{i}.png"));
+            m.SetTexture("_Normal" + i, AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}textures/terrain_{i}_n.png"));
+        }
+        m.SetTexture("_Heights", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "textures/terrain_heights_lin.png"));
+        m.SetVector("_Tiling", new Vector4(info.tiling[0], info.tiling[1], info.tiling[2], info.tiling[3]));
+        m.SetFloat("_HeightWeight", info.heightWeight);
+        m.SetFloat("_PaintWeight", info.paintWeight);
+        m.SetFloat("_Sharpness", info.sharpness);
+        int count = 0;
+        foreach (var r in island.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var mats = r.sharedMaterials;
+            if (!mats.Any(x => x != null && x.name == info.material)) continue;
+            r.sharedMaterials = mats.Select(x => x != null && x.name == info.material ? m : x).ToArray();
+            count++;
+        }
+        Debug.Log($"Island: terrain material on {count} objects.");
+    }
+
+    /// Leaves get a material whose shadow follows their outline; glows and glass cast none.
+    static void CutFoliage(GameObject island)
+    {
+        Directory.CreateDirectory("Assets/Foliage");
+        var made = new System.Collections.Generic.Dictionary<Material, Material>();
+        int leaves = 0, clear = 0;
+        foreach (var r in island.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var mats = r.sharedMaterials;
+            if (mats.All(m => m != null && m.renderQueue >= 2900)) { r.shadowCastingMode = ShadowCastingMode.Off; clear++; }
+            if (!mats.Any(m => m != null && m.IsKeywordEnabled("_ALPHATEST_ON"))) continue;
+            r.sharedMaterials = mats.Select(m => m != null && m.IsKeywordEnabled("_ALPHATEST_ON") ? Leaf(m) : m).ToArray();
+            leaves++;
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log($"Island: {made.Count} foliage materials on {leaves} objects, {clear} transparent objects without shadow.");
+
+        Material Leaf(Material m)
+        {
+            if (made.TryGetValue(m, out var leaf)) return leaf;
+            var name = string.Concat(m.name.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_'));
+            if (made.Values.Any(x => x.name == name)) name += "_" + made.Count;
+            leaf = Asset($"Assets/Foliage/{name}.mat", "Explorer/Foliage");
+            leaf.SetTexture("_MainTex", m.GetTexture("baseColorTexture"));
+            leaf.SetTextureScale("_MainTex", m.GetTextureScale("baseColorTexture"));
+            leaf.SetTextureOffset("_MainTex", m.GetTextureOffset("baseColorTexture"));
+            leaf.SetTexture("_BumpMap", m.GetTexture("normalTexture"));
+            leaf.SetColor("_Color", m.GetColor("baseColorFactor"));
+            leaf.SetFloat("_Cutoff", m.GetFloat("alphaCutoff"));
+            leaf.SetFloat("_Glossiness", 1 - m.GetFloat("roughnessFactor"));
+            EditorUtility.SetDirty(leaf);
+            return made[m] = leaf;
+        }
+    }
+
+    /// The scene's object groups: the last level above the individual objects.
+    static System.Collections.Generic.IEnumerable<Transform> Groups(Transform root) => root.GetComponentsInChildren<Transform>(true).Where(t => t.childCount > 0 && t.GetComponent<MeshFilter>() == null && Enumerable.Range(0, t.childCount).Any(i => t.GetChild(i).GetComponent<MeshFilter>() != null));
+
+    static Bounds Area(float x0, float y0, float z0, float x1, float y1, float z1)
+    {
+        var b = new Bounds();
+        b.SetMinMax(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
+        return b;
+    }
+
+    static Light AddLights()
+    {
+        var sun = new GameObject("Sun").AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.intensity = 1.7f;
+        sun.color = new Color(1, .83f, .62f);
+        sun.shadows = LightShadows.Soft;
+        sun.transform.rotation = Quaternion.Euler(30, 215, 0);
+        RenderSettings.sun = sun;
+
+        var parent = new GameObject("Lights").AddComponent<NearestLights>().transform;
+        foreach (var i in JsonUtility.FromJson<LightList>(File.ReadAllText(Dir + "lights.json")).lights)
+        {
+            var l = new GameObject(i.name).AddComponent<Light>();
+            l.transform.SetParent(parent);
+            l.transform.position = V(i.position);
+            var f = V(i.forward);
+            if (f.sqrMagnitude > 1e-6f) l.transform.rotation = Quaternion.LookRotation(f);
+            l.type = i.type == 0 ? LightType.Spot : LightType.Point;
+            l.color = new Color(i.color[0], i.color[1], i.color[2]);
+            l.intensity = i.intensity;
+            l.range = i.range;
+            if (i.type == 0) l.spotAngle = i.spotAngle;
+        }
+        return sun;
+    }
+
+    static GameObject AddSea()
+    {
+        var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        sea.name = "Sea";
+        sea.transform.position = new Vector3(0, SeaLevel, 0);
+        sea.transform.localScale = new Vector3(200, 1, 200);
+        UnityEngine.Object.DestroyImmediate(sea.GetComponent<Collider>());
+        var r = sea.GetComponent<MeshRenderer>();
+        r.sharedMaterial = Asset("Assets/Water.mat", "Explorer/Water");
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        return sea;
+    }
+
+    static Material Asset(string path, string shader)
+    {
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find(shader)), path);
+        return m;
+    }
+
+    static void AddPlayer()
+    {
+        // Original start position, raised slightly so the capsule starts above the dock collider (y = -6.23). The low capsule is the game's own.
+        var player = new GameObject("Player") { tag = "Player" };
+        player.transform.position = new Vector3(.13f, -5.1f, 17.32f);
+        var c = player.AddComponent<CharacterController>();
+        c.height = 1.02f; c.radius = .3f; c.center = new Vector3(0, -.47f, 0);
+        c.stepOffset = .4f; c.slopeLimit = 60; c.skinWidth = .03f;
+        var cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+        cam.gameObject.AddComponent<AudioListener>();
+        cam.transform.SetParent(player.transform, false);
+        cam.transform.localPosition = new Vector3(0, .76f, 0); // eyes 1.74 m above the ground, as in the game
+        cam.nearClipPlane = .05f; cam.farClipPlane = 1500; cam.fieldOfView = 65;
+        player.AddComponent<ExplorerController>().view = cam.transform;
+    }
+
+    static Vector3 V(float[] a) => new Vector3(a[0], a[1], a[2]);
+}
+
+/// Import settings for the exported textures.
+class IslandTextures : AssetPostprocessor
+{
+    void OnPreprocessTexture()
+    {
+        if (!assetPath.StartsWith("Assets/Island/textures/")) return;
+        var t = (TextureImporter)assetImporter;
+        if (assetPath.EndsWith("_n.png")) t.textureType = TextureImporterType.NormalMap;
+        if (assetPath.EndsWith("_lin.png")) t.sRGBTexture = false;
+        t.maxTextureSize = 2048;
+    }
+}

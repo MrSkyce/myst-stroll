@@ -50,6 +50,10 @@ public static class IslandBuilder
         fireplace.areas = new[] { Area(-17.5f, -1.5f, -9.4f, -8.2f, 4, -2.1f) };
         fireplace.also = island.GetComponentsInChildren<Transform>(true).Where(t => t.name == "danro" || t.name == "danrocover").Select(t => t.gameObject).ToArray();
         fireplace.Refresh(Vector3.zero);
+        // The secret passage shows between the library and the rocks: show it only from the library, the passage and the tower.
+        var passage = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystLibraryPassage").gameObject.AddComponent<VisibleInside>();
+        passage.areas = new[] { Area(-29, -1.5f, -9.4f, -4, 4, -1.8f), Area(-46, -1, -13, -28.5f, 33, 4) };
+        passage.Refresh(Vector3.zero);
         AddDoors(island, solid);
         var sea = AddSea();
         // The generator tunnel and the stairs below the dock occupy the same place.
@@ -74,6 +78,8 @@ public static class IslandBuilder
         PaintTerrain(island);
         CutFoliage(island);
         caves.sun = AddLights();
+        // The log cabin: its outside walls (woodhut*) are paper-thin and apart from the inside ones.
+        KeepLampsInside(island, Area(12.5f, -5, 4.5f, 18.7f, 0, 9.9f), new[] { "woodhut", "Ivy", "Fern", "Hosta", "Grass", "Tree", "Bush", "base", "cliff" });
         AddPlayer();
 
         var haze = new Color(.70f, .60f, .53f);
@@ -191,6 +197,18 @@ public static class IslandBuilder
         var b = new Bounds();
         b.SetMinMax(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
         return b;
+    }
+
+    /// Lamps ignore walls: those of this room light only what is in it, not the outside of its walls nor the garden.
+    static void KeepLampsInside(GameObject island, Bounds room, string[] outside)
+    {
+        const int layer = 8;
+        int things = 0, lamps = 0;
+        foreach (var r in island.GetComponentsInChildren<MeshRenderer>(true))
+            if (room.Contains(r.bounds.center) && r.bounds.size.magnitude < 12 && !outside.Any(n => r.name.StartsWith(n, System.StringComparison.OrdinalIgnoreCase))) { r.gameObject.layer = layer; things++; }
+        foreach (var l in GameObject.Find("Lights").GetComponentsInChildren<Light>(true))
+            if (room.Contains(l.transform.position)) { l.cullingMask = 1 << layer; lamps++; }
+        Debug.Log($"Island: {lamps} lamps kept inside a room, lighting {things} objects.");
     }
 
     static Light AddLights()

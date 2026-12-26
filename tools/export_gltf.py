@@ -366,6 +366,11 @@ for o in lv.objects.values():
     if not (ACT[t] and d["m_Enabled"]) or d["m_Type"] not in (0, 2): continue
     c = d["m_Color"]; v = lambda a: [round(float(x), 4) for x in a]
     L.append(dict(name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
+# Lamps shut inside solid scenery (the pier's pillar, the big tree's trunk): their light only shows through the walls. See LeakCheck.cs.
+# The lamps of the boiler under the tree leak a little too, but they light the boiler itself: kept.
+SHUT = [("lightobj10", (-13.7, -2.5, -14.6)), ("Point light", (10.0, -1.1, 14.2))]
+def shut(l): return any(l["name"].replace("(Clone)", "") == n and max(abs(a - b) for a, b in zip(l["position"], q)) < .3 for n, q in SHUT)
+gone = [l["name"] for l in L if shut(l)]; L = [l for l in L if not shut(l)]; log("shut lamps removed", len(gone), gone)
 seen = set(); n0 = len(L)
 L = [l for l in sorted(L, key=lambda l: "(Clone)" in l["name"]) if not ((k := (l["type"],) + tuple(round(x, 1) for x in l["position"] + l["forward"])) in seen or seen.add(k))]; log("twin lights removed", n0 - len(L))
 json.dump(dict(lights=L), open(os.path.join(OUT, "lights.json"), "w")); log("lights", len(L))

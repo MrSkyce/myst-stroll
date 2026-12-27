@@ -3,7 +3,7 @@ using UnityEngine;
 /// The scene has hundreds of lights: keeps the closest ones on, fading them in and out so that none pops.
 public class NearestLights : MonoBehaviour
 {
-    public int maxActive = 24;
+    public int maxActive = 40;
     public float fadeDistance = 6;
 
     Light[] lights;

@@ -13,7 +13,7 @@ public static class IslandBuilder
     const float SeaLevel = -8.1f;
 
     [Serializable] class LightList { public LightInfo[] lights; }
-    [Serializable] class LightInfo { public string name; public int type; public float[] position, forward, color; public float intensity, range, spotAngle; }
+    [Serializable] class LightInfo { public string name, group; public int type; public float[] position, forward, color; public float intensity, range, spotAngle; }
 
     [MenuItem("Island/Build Scene")]
     public static void Build()
@@ -78,6 +78,10 @@ public static class IslandBuilder
         PaintTerrain(island);
         CutFoliage(island);
         caves.sun = AddLights();
+        SeparateRooms(island, caves.sun);
+        // Without the sun, the lamps set in the tower's floor light the room.
+        foreach (var l in GameObject.Find("Lights").GetComponentsInChildren<Light>(true))
+            if (l.name.StartsWith("Elevator Base Lights")) { l.intensity = 2.2f; l.range = 5; l.color = new Color(1, .8f, .55f); }
         // The log cabin: its outside walls (woodhut*) are paper-thin and apart from the inside ones.
         KeepLampsInside(island, Area(12.5f, -5, 4.5f, 18.7f, 0, 9.9f), new[] { "woodhut", "Ivy", "Fern", "Hosta", "Grass", "Tree", "Bush", "base", "cliff" });
         AddPlayer();
@@ -211,6 +215,34 @@ public static class IslandBuilder
         Debug.Log($"Island: {lamps} lamps kept inside a room, lighting {things} objects.");
     }
 
+    /// Lamps and the sun ignore walls. Each closed room gets a layer, and each lamp lights only the layers of the rooms it belongs to.
+    static void SeparateRooms(GameObject island, Light sun)
+    {
+        const int cabin = 1 << 8, tower = 1 << 9, round = 1 << 10, generator = 1 << 11, library = 1 << 12, planetarium = 1 << 13, all = ~0;
+        var rooms = new (string group, int layer)[] { ("MystTower", 9), ("MystLibraryPassage", 9), ("MystImagerRm", 10), ("MystGenControlRm", 11), ("MystGeneratorRm", 11), ("MystGenPassageway", 11), ("MystLibrary", 12), ("MystFireplace", 12), ("MystPlanetarium", 13) };
+        foreach (var (group, layer) in rooms)
+            foreach (var r in island.GetComponentsInChildren<Transform>(true).First(t => t.name == group).GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.StartsWith("Door")) continue; // seen from both sides
+                var c = r.bounds.center;
+                if (layer == 10 && (c.y > -6.5f || c.z > 6)) continue; // the entrance on the dock
+                r.gameObject.layer = layer;
+            }
+        sun.cullingMask = ~(cabin | tower | round | generator | library | planetarium);
+        foreach (var (lamp, group) in lampGroups)
+            lamp.cullingMask = group switch
+            {
+                "MystTower" or "MystLibraryPassage" => tower | library,
+                "MystLibrary" or "MystFireplace" => all & ~(round | generator),
+                "MystImagerRm" => lamp.transform.position.y < -6 ? round : all & ~(tower | generator),
+                "MystGenControlRm" or "MystGeneratorRm" => generator,
+                "MystGenPassageway" => all & ~(tower | round),
+                _ => all & ~(tower | round | generator),
+            };
+    }
+
+    static readonly System.Collections.Generic.List<(Light, string)> lampGroups = new System.Collections.Generic.List<(Light, string)>();
+
     static Light AddLights()
     {
         var sun = new GameObject("Sun").AddComponent<Light>();
@@ -221,6 +253,7 @@ public static class IslandBuilder
         sun.transform.rotation = Quaternion.Euler(30, 215, 0);
         RenderSettings.sun = sun;
 
+        lampGroups.Clear();
         var parent = new GameObject("Lights").AddComponent<NearestLights>().transform;
         foreach (var i in JsonUtility.FromJson<LightList>(File.ReadAllText(Dir + "lights.json")).lights)
         {
@@ -234,6 +267,7 @@ public static class IslandBuilder
             l.intensity = i.intensity;
             l.range = i.range;
             if (i.type == 0) l.spotAngle = i.spotAngle;
+            lampGroups.Add((l, i.group));
         }
         return sun;
     }

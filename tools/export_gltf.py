@@ -236,6 +236,10 @@ def material(p):
     if "self-illumin" in lo:
         e = info(["_Illum", "_MainTex"]); d["emissiveFactor"] = [.6] * 3
         if e: d["emissiveTexture"] = e
+    if m["m_Name"] == "ElevatorRoom-LightBeam" and b:  # beams of the lamps in the tower's floor: they glow, whatever lights them
+        d["emissiveFactor"] = [.75, .58, .36]; d["emissiveTexture"] = b
+    if m["m_Name"].lower().endswith("hologram") and b:  # the model over the basin: solid, or its faces show in a random order; it glows a little
+        d.pop("alphaMode", None); pbr["baseColorFactor"][3] = 1.0; d["emissiveFactor"] = [.18, .22, .34]; d["emissiveTexture"] = b
     J["materials"].append(d); report.append(dict(material=m["m_Name"], shader=sh, slots=sorted(te), alpha=d.get("alphaMode", "OPAQUE"), base=bool(b)))
     MT[k] = (len(J["materials"]) - 1, "raw" if "vertex blend" in lo else "vertex color" in lo or "vertexcolor" in lo)
     if "vertex blend" in lo: terrain(m, o, te, fl)
@@ -246,7 +250,7 @@ J["materials"].append(dict(name="_fallback", pbrMetallicRoughness=dict(baseColor
 # Engine-only helpers: light blockers, reflection duplicates, LOD stand-ins, sky/water effects that need the game's own shaders.
 DROP_ROOT = {"EndGame", "Reflection", "Sky Dome", "MechFogRing", "ImagerAreaLightBlocker", "SunshaftBoard", "Water4Example (Advanced)"}
 DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFiller$|^ConsolidatedSky$|^createmfwave$", re.I)
-DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$", re.I)
+DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$|^BlueHologram|frash_boad$|atrus_avi_test|^MystImagerRm-noise_light$|^MystImagerRm-Material #(635|257|347)$", re.I)  # and the round room basin: its other states, all stacked in one place
 def under(t, name):
     while t:
         if go[pid(tr[t]["m_GameObject"])]["m_Name"] == name: return True
@@ -365,11 +369,12 @@ for o in lv.objects.values():
     if n == "CharacterController": print("PLAYER", {k: v for k, v in d.items() if k != "m_GameObject"}, M[:3, 3].round(2).tolist()); continue
     if not (ACT[t] and d["m_Enabled"]) or d["m_Type"] not in (0, 2): continue
     c = d["m_Color"]; v = lambda a: [round(float(x), 4) for x in a]
-    L.append(dict(name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
+    L.append(dict(group=ROOT[t], name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
 # Lamps shut inside solid scenery (the pier's pillar, the big tree's trunk): their light only shows through the walls. See LeakCheck.cs.
 # The lamps of the boiler under the tree leak a little too, but they light the boiler itself: kept.
 SHUT = [("lightobj10", (-13.7, -2.5, -14.6)), ("Point light", (10.0, -1.1, 14.2))]
 def shut(l): return any(l["name"].replace("(Clone)", "") == n and max(abs(a - b) for a, b in zip(l["position"], q)) < .3 for n, q in SHUT)
+L = [l for l in L if l["name"].replace("(Clone)", "") not in ("MarkerParent blue", "imager_frash_light")]  # lamps of the dropped states of the basin
 gone = [l["name"] for l in L if shut(l)]; L = [l for l in L if not shut(l)]; log("shut lamps removed", len(gone), gone)
 seen = set(); n0 = len(L)
 L = [l for l in sorted(L, key=lambda l: "(Clone)" in l["name"]) if not ((k := (l["type"],) + tuple(round(x, 1) for x in l["position"] + l["forward"])) in seen or seen.add(k))]; log("twin lights removed", n0 - len(L))

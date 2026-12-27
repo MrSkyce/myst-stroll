@@ -15,8 +15,11 @@ public class ExplorerController : MonoBehaviour
     float pitch, vertical, eyeHeight, lag, idle;
     bool flying, running;
     public float reach = 2;
-    Door door;
+    Usable target;
+    public static ExplorerController Player { get; private set; }
     float nextSearch;
+
+    void Awake() { Player = this; }
 
     void Start()
     {
@@ -38,8 +41,8 @@ public class ExplorerController : MonoBehaviour
             view.localRotation = Quaternion.Euler(pitch, 0, 0);
         }
         if (Input.GetKeyDown(KeyCode.F)) { flying = !flying; body.enabled = !flying; vertical = 0; }
-        if (Time.time > nextSearch) { nextSearch = Time.time + .15f; door = Door.Nearest(view.position, reach); }
-        if (door != null && Input.GetKeyDown(KeyCode.E)) door.Toggle();
+        if (Time.time > nextSearch) { nextSearch = Time.time + .15f; target = Usable.Nearest(view.position, reach); }
+        if (target != null && Input.GetKeyDown(KeyCode.E)) { target.Use(); target = null; }
         if (Input.GetKeyDown(KeyCode.R) || transform.position.y < -60) { Respawn(); return; }
 
         var input = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
@@ -80,6 +83,13 @@ public class ExplorerController : MonoBehaviour
         lag *= Mathf.Exp(-dt * 9);
     }
 
+    /// Goes along with what moves under the feet. Not by body.Move: walls that move too would stop it.
+    public void Carry(Vector3 by)
+    {
+        transform.position += by;
+        Physics.SyncTransforms();
+    }
+
     void Respawn()
     {
         body.enabled = false;
@@ -90,8 +100,8 @@ public class ExplorerController : MonoBehaviour
 
     void OnGUI()
     {
-        if (door != null) GUI.Label(new Rect(Screen.width / 2 - 60, Screen.height * .7f, 200, 24), "E: open / close");
+        if (target != null) GUI.Label(new Rect(Screen.width / 2 - 60, Screen.height * .7f, 200, 24), "E: " + target.Prompt);
         if (Time.timeSinceLevelLoad < 12)
-            GUI.Label(new Rect(16, 12, 1150, 24), "ZQSD/WASD: move   Shift: run   Space: jump   E: doors   F: fly through walls   H: time of day   R: respawn   Esc: free mouse");
+            GUI.Label(new Rect(16, 12, 1150, 24), "ZQSD/WASD: move   Shift: run   Space: jump   E: use   F: fly through walls   H: time of day   R: respawn   Esc: free mouse");
     }
 }

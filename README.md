@@ -29,7 +29,7 @@ When the scene is older than its builder or the extracted files, **Play** offers
 | WASD / ZQSD, mouse | move, look around |
 | Shift | run |
 | Space | jump |
-| E | open or close a door |
+| E | use what is at hand: doors, elevator |
 | F | fly through walls |
 | H | time of day: follow the computer's clock, or pick an hour |
 | R | return to the start |

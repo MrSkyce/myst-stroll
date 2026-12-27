@@ -13,7 +13,7 @@ public static class IslandBuilder
     const float SeaLevel = -8.1f;
 
     [Serializable] class LightList { public LightInfo[] lights; }
-    [Serializable] class LightInfo { public string name, group; public int type; public float[] position, forward, color; public float intensity, range, spotAngle; }
+    [Serializable] class LightInfo { public string name, group; public int type, door; public float[] position, forward, color; public float intensity, range, spotAngle; }
 
     [MenuItem("Island/Build Scene")]
     public static void Build()
@@ -54,7 +54,8 @@ public static class IslandBuilder
         var passage = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystLibraryPassage").gameObject.AddComponent<VisibleInside>();
         passage.areas = new[] { Area(-29, -1.5f, -9.4f, -4, 4, -1.8f), Area(-46, -1, -13, -28.5f, 33, 4) };
         passage.Refresh(Vector3.zero);
-        AddDoors(island, solid);
+        var doors = AddDoors(island, solid);
+        AddElevator(doors.First(d => d.group == "elevator"));
         var sea = AddSea();
         // The generator tunnel and the stairs below the dock occupy the same place.
         GameObject[] Named(params string[] names) => island.GetComponentsInChildren<Transform>(true).Concat(solid.GetComponentsInChildren<Transform>(true)).Where(t => names.Any(n => t.name == n || t.name.StartsWith(n + "_"))).Select(t => t.gameObject).ToArray();
@@ -109,14 +110,17 @@ public static class IslandBuilder
     }
 
     [Serializable] class DoorList { public DoorInfo[] doors; }
-    [Serializable] class DoorInfo { public string prefix, group; public float[] pivot, endPivot, endRotation; public float seconds; }
+    [Serializable] class DoorInfo { public string prefix, group; public float[] pivot, endPivot, endRotation; public float seconds; public int carrier; }
 
-    static void AddDoors(GameObject island, GameObject solid)
+    static Door[] AddDoors(GameObject island, GameObject solid)
     {
         var parent = new GameObject("Doors").transform;
         var all = island.GetComponentsInChildren<Transform>(true).Concat(solid.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("Door")).ToArray();
-        foreach (var i in JsonUtility.FromJson<DoorList>(File.ReadAllText(Dir + "doors.json")).doors)
+        var infos = JsonUtility.FromJson<DoorList>(File.ReadAllText(Dir + "doors.json")).doors;
+        var doors = new Door[infos.Length];
+        for (int k = 0; k < infos.Length; k++)
         {
+            var i = infos[k];
             var d = new GameObject(i.prefix + i.group).AddComponent<Door>();
             d.transform.SetParent(parent);
             d.transform.position = V(i.pivot);
@@ -125,11 +129,35 @@ public static class IslandBuilder
             d.endPivot = V(i.endPivot);
             d.endRotation = new Quaternion(i.endRotation[0], i.endRotation[1], i.endRotation[2], i.endRotation[3]);
             d.seconds = i.seconds;
+            d.remote = Machines.Contains(i.group);
+            doors[k] = d;
             if (i.group == "library-secret") d.keepOpen = Area(-46, -1, -13, -14.9f, 33, 4);
             d.parts = all.Where(t => t.name.StartsWith(i.prefix)).ToArray();
             foreach (var p in d.parts) GameObjectUtility.SetStaticEditorFlags(p.gameObject, 0);
             Debug.Log($"Island: door {i.prefix}{i.group} parts {d.parts.Length} solid {d.parts.Count(p => p.GetComponent<Collider>() != null)}");
         }
+        for (int k = 0; k < doors.Length; k++) doors[k].carried = doors.Where((d, n) => infos[n].carrier == k).ToArray();
+        return doors;
+    }
+
+    /// Moved like doors, but worked from elsewhere.
+    static readonly string[] Machines = { "elevator", "ship-lift", "clock-bridge" };
+
+    /// The elevator of the tower.
+    static void AddElevator(Door cabin)
+    {
+        var e = cabin.gameObject.AddComponent<Elevator>();
+        e.cabin = cabin;
+        e.doors = "elevator-door";
+        e.button = cabin.parts.First(p => p.name.EndsWith("my_tower_bottun01"));
+        // The mesh may have its origin elsewhere: the button is where it shows.
+        var spot = new GameObject("Button").transform;
+        spot.SetParent(e.transform);
+        spot.position = e.button.GetComponent<Renderer>().bounds.center;
+        e.button = spot;
+        cabin.parts = cabin.parts.Append(spot).ToArray();
+        var call = new Vector3(-34.9f, 1.2f, -4.1f);
+        e.calls = new[] { call, call + cabin.endPivot - cabin.pivot };
     }
 
     [Serializable] class TerrainInfo { public string material; public float[] tiling; public float heightWeight, paintWeight, sharpness; }

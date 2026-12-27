@@ -45,11 +45,20 @@ for t in tr: world(t)
 
 # ---- doors: start and end pose from the game's own opening clips
 DOORS = {"planetdoor": "planetarium", "maindoor": "library", "sdoor": "library-secret", "bcase01": "library-secret", "bcase02": "library-secret", "bcase03": "library-secret", "door01": "generator",
-         "spacedoor": "rocket", "ship_door": "ship", "clockdoor": "clocktower", "wooddoor": "cabin", "imagerindoor": "dock-room", "safedoor": "safe"}
+         "spacedoor": "rocket", "ship_door": "ship", "clockdoor": "clocktower", "wooddoor": "cabin", "imagerindoor": "dock-room", "safedoor": "safe",
+         # Not doors, but moved the same way: the tower's elevator and its door, the sunken ship and its model in the pool, the gears that make a bridge to the clock tower.
+         "my_tower_elevator": "elevator", "ship_sentai": "ship-lift", "poolshipsentai": "ship-lift", **{"my_tower_elevdoor0%d" % i: "elevator-door" for i in range(1, 9)}, **{"clockgearstep0%d" % i: "clock-bridge" for i in range(1, 8)}}
+SLOW = {"elevator", "ship-lift", "clock-bridge"}  # keep the game's own pace
+GEARS = {}  # the bridge's gears: how far their parents rise, which is in one clip for all
 DOOR, door_list = {}, []
 def rotq(q): x, y, z, w = np.array([q[k] for k in "xyzw"]) / max(1e-9, np.linalg.norm([q[k] for k in "xyzw"])); return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
 def quat(R):
     K = np.array([[R[0,0]-R[1,1]-R[2,2],0,0,0],[R[0,1]+R[1,0],R[1,1]-R[0,0]-R[2,2],0,0],[R[0,2]+R[2,0],R[1,2]+R[2,1],R[2,2]-R[0,0]-R[1,1],0],[R[2,1]-R[1,2],R[0,2]-R[2,0],R[1,0]-R[0,1],R[0,0]+R[1,1]+R[2,2]]]); return np.linalg.eigh(K)[1][:, -1]
+for o in lv.objects.values():
+    if o.type.name != "Animation" or go[pid((d := o.read_typetree())["m_GameObject"])]["m_Name"] != "clockgearanimparent": continue
+    for v in res(lv, d["m_Animations"][0]).read_typetree()["m_PositionCurves"]:
+        k = v["curve"]["m_Curve"]
+        if k: GEARS[v["path"].split("/")[-1][-1]] = max(x["value"]["y"] for x in k) - k[0]["value"]["y"]
 for o in lv.objects.values():
     if o.type.name != "Animation": continue
     d = o.read_typetree(); t = g2t[pid(d["m_GameObject"])]; n = go[pid(d["m_GameObject"])]["m_Name"]
@@ -67,14 +76,16 @@ for o in lv.objects.values():
             amount = np.degrees(np.arccos(np.clip((np.trace(D) - 1) / 2, -1, 1))) / 90 + np.linalg.norm(w1 - WM[t][:3, 3])
             if best is None or amount > best[0]: best = (amount, D, w1, max(k[-1]["time"] for k in (rc, pc) if k), c["m_Name"])
     if best is None or best[0] < .02: warn["door without motion: " + n] += 1; continue
+    if DOORS[n] == "clock-bridge": best[2][1] += GEARS[n[-1]]
     i = len(door_list); DOOR[t] = i
-    door_list.append(dict(prefix="Door%d:" % i, group=DOORS[n], pivot=WM[t][:3, 3].tolist(), endPivot=best[2].tolist(), endRotation=quat(best[1]).tolist(), seconds=float(np.clip(best[3], .5, 3))))
+    door_list.append(dict(prefix="Door%d:" % i, group=DOORS[n], pivot=WM[t][:3, 3].tolist(), endPivot=best[2].tolist(), endRotation=quat(best[1]).tolist(), seconds=float(np.clip(best[3], .5, 12 if DOORS[n] in SLOW else 3))))
     print("DOOR", i, n, best[4], "amount %.2f" % best[0], WM[t][:3, 3].round(2).tolist(), "->", best[2].round(2).tolist())
 def door(t):
     while t:
         if t in DOOR: return DOOR[t]
         t = pid(tr[t]["m_Father"])
 def label(t, n): d = door(t); return n if d is None else "Door%d:%s" % (d, n)
+for t, i in DOOR.items(): c = door(pid(tr[t]["m_Father"])); door_list[i]["carrier"] = -1 if c is None else c  # the elevator's door moves with it
 json.dump(dict(doors=door_list), open(os.path.join(OUT, "doors.json"), "w"))
 
 MC = {}
@@ -369,7 +380,7 @@ for o in lv.objects.values():
     if n == "CharacterController": print("PLAYER", {k: v for k, v in d.items() if k != "m_GameObject"}, M[:3, 3].round(2).tolist()); continue
     if not (ACT[t] and d["m_Enabled"]) or d["m_Type"] not in (0, 2): continue
     c = d["m_Color"]; v = lambda a: [round(float(x), 4) for x in a]
-    L.append(dict(group=ROOT[t], name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
+    L.append(dict(group=ROOT[t], door=-1 if door(t) is None else door(t), name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
 # Lamps shut inside solid scenery (the pier's pillar, the big tree's trunk): their light only shows through the walls. See LeakCheck.cs.
 # The lamps of the boiler under the tree leak a little too, but they light the boiler itself: kept.
 SHUT = [("lightobj10", (-13.7, -2.5, -14.6)), ("Point light", (10.0, -1.1, 14.2))]

@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// Moves a set of parts between a start and an end pose around a pivot. Doors of the same group move together.
-public class Door : MonoBehaviour
+/// Moves a set of parts between a start and an end pose around a pivot: a door, or anything else that goes back and forth
+/// (elevator, rising ship). Those of the same group move together, and take along what they carry: other doors, and the player.
+public class Door : Usable
 {
     public string group;
     public Vector3 pivot, endPivot;
@@ -10,24 +11,44 @@ public class Door : MonoBehaviour
     public float seconds = 1;
     public Transform[] parts;
     public bool moved;
+    public bool remote; // worked by a handle elsewhere, not by hand
     public Bounds keepOpen; // opens by itself, and cannot be closed, while the player is in here
+    public Door[] carried = new Door[0];
 
     public static readonly List<Door> All = new List<Door>();
     Vector3[] positions;
     Quaternion[] rotations;
+    Vector3 shift; // how far this one's own carrier has moved
     float t;
 
-    void OnEnable() { All.Add(this); }
-    void OnDisable() { All.Remove(this); }
+    /// Not on its way to a pose.
+    public bool Settled => Mathf.Approximately(t, moved ? 1 : 0);
+    Vector3 Travel => Vector3.Lerp(pivot, endPivot, Mathf.SmoothStep(0, 1, t)) - pivot;
+
+    protected override void OnEnable() { base.OnEnable(); All.Add(this); }
+    protected override void OnDisable() { base.OnDisable(); All.Remove(this); }
 
     void Update()
     {
         if (!moved && HoldsPlayer()) moved = true;
-        float goal = moved ? 1 : 0;
-        if (!Mathf.Approximately(t, goal)) SetPose(Mathf.MoveTowards(t, goal, Time.deltaTime / seconds));
+        if (Settled) return;
+        var floor = Underfoot(out var spot);
+        SetPose(Mathf.MoveTowards(t, moved ? 1 : 0, Time.deltaTime / seconds));
+        if (floor != null) ExplorerController.Player.Carry(floor.TransformPoint(spot) - ExplorerController.Where);
     }
 
     bool HoldsPlayer() => keepOpen.size != Vector3.zero && Camera.main != null && keepOpen.Contains(ExplorerController.Where);
+
+    /// The part the player stands on, if any, and where the player is relative to it.
+    Transform Underfoot(out Vector3 spot)
+    {
+        spot = Vector3.zero;
+        if (ExplorerController.Player == null || !Physics.Raycast(ExplorerController.Where, Vector3.down, out var hit, 1.4f) || !Moves(hit.transform)) return null;
+        spot = hit.transform.InverseTransformPoint(ExplorerController.Where);
+        return hit.transform;
+    }
+
+    bool Moves(Transform part) => System.Array.IndexOf(parts, part) >= 0 || System.Array.Exists(carried, d => d.Moves(part));
 
     public void SetPose(float value)
     {
@@ -37,39 +58,31 @@ public class Door : MonoBehaviour
             rotations = System.Array.ConvertAll(parts, p => p.rotation);
         }
         t = value;
-        float s = Mathf.SmoothStep(0, 1, t);
-        var turn = Quaternion.Slerp(Quaternion.identity, endRotation, s);
-        var at = Vector3.Lerp(pivot, endPivot, s);
+        var turn = Quaternion.Slerp(Quaternion.identity, endRotation, Mathf.SmoothStep(0, 1, t));
+        var at = pivot + Travel + shift;
         for (int i = 0; i < parts.Length; i++)
             parts[i].SetPositionAndRotation(at + turn * (positions[i] - pivot), turn * rotations[i]);
+        foreach (var d in carried) { d.shift = Travel + shift; d.SetPose(d.t); }
     }
 
     /// Distance from a point to the door, measured to its solid or visible parts.
-    public float Distance(Vector3 point)
+    public override float Distance(Vector3 point)
     {
         float best = float.MaxValue;
-        foreach (var p in parts)
-        {
-            var r = p.GetComponent<Renderer>();
-            if (r != null) best = Mathf.Min(best, Mathf.Sqrt(r.bounds.SqrDistance(point)));
-        }
+        if (!remote)
+            foreach (var p in parts)
+            {
+                var r = p.GetComponent<Renderer>();
+                if (r != null) best = Mathf.Min(best, Mathf.Sqrt(r.bounds.SqrDistance(point)));
+            }
         return best;
     }
 
-    public static Door Nearest(Vector3 point, float reach)
-    {
-        Door found = null;
-        foreach (var d in All)
-        {
-            float x = d.Distance(point);
-            if (x < reach) { reach = x; found = d; }
-        }
-        return found;
-    }
+    public override string Prompt => moved ? "close" : "open";
+    public override void Use() { Move(group, !moved); }
 
-    public void Toggle()
+    public static void Move(string group, bool to)
     {
-        bool to = !moved;
         foreach (var d in All) if (d.group == group) d.moved = to;
     }
 }

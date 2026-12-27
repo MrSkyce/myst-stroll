@@ -171,10 +171,13 @@ public static class IslandBuilder
     {
         // The water it stirs, which would also flood the cabin.
         var swirl = new[] { island, solid }.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "ShipBurble").ToArray();
+        foreach (var c in Solids(solid, "ShipBowRipples")) UnityEngine.Object.DestroyImmediate(c); // one could walk on them
         foreach (var c in swirl.Select(t => t.GetComponent<Collider>()).Where(c => c != null)) UnityEngine.Object.DestroyImmediate(c);
         ship[0].whileMoving = swirl.Where(t => t.GetComponent<Renderer>() != null && t.root == island.transform).Select(t => t.gameObject).ToArray();
         foreach (var g in ship[0].whileMoving) g.SetActive(false);
         ship[0].barriers = Solids(solid, "colli_to_ship");
+        ship[0].footing = Solids(solid, "collishipbridge");
+        foreach (var c in ship[0].footing) c.enabled = false;
         foreach (var at in new[] { new Vector3(-6.6f, -4.4f, 19.2f), new Vector3(5, -.3f, -3.8f) }) AddHandle("ship-lift", at, "raise the ship", "sink the ship");
     }
 

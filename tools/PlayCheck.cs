@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 /// Plays the scene and acts as the player would. PLAY: a file with one action a line:
-/// at x y z | walk x z | use | wait seconds | look x y z [picture] | hour h | where text
+/// at x y z | zone n | walk x z | use | wait seconds | look x y z [picture] | hour h | where text
 public static class PlayCheck
 {
     public static void Build() { IslandBuilder.Build(); Run(); }
@@ -21,6 +21,7 @@ public static class PlayCheck
         {
             var w = line.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0 || w[0][0] == '#') continue; float F(int i) => float.Parse(w[i], inv);
             if (w[0] == "at") { body.enabled = false; p.transform.position = new Vector3(F(1), F(2), F(3)); body.enabled = true; for (int i = 0; i < 40; i++) yield return null; }
+            if (w[0] == "zone") { int q = (int)F(1); if (q >= 0 && zones.zones[q].from >= 0) zones.Enter(zones.zones[q].from); zones.Enter(q); Physics.SyncTransforms(); }
             if (w[0] == "hour") time.hour = F(1);
             if (w[0] == "wait") for (float t = 0; t < F(1); t += Time.deltaTime) yield return null;
             if (w[0] == "walk")
@@ -31,7 +32,7 @@ public static class PlayCheck
                 Debug.Log($"ACT {line}: {(d.magnitude < .15f ? "ok" : "STUCK")} at {p.transform.position:F2} height {low:F2}..{high:F2} zone {zones.Current}{by}");
             }
             if (w[0] == "use") { var u = Usable.Nearest(p.view.position, p.reach); Debug.Log($"ACT use {(u == null ? "NOTHING" : u.name + ": " + u.Prompt)} from {p.transform.position:F2}"); if (u != null) u.Use(); yield return null; }
-            if (w[0] == "where") Debug.Log($"ACT {line}: {p.transform.position:F2} grounded {body.isGrounded} zone {zones.Current} near {Usable.Nearest(p.view.position, p.reach)?.Prompt}");
+            if (w[0] == "where") Debug.Log($"ACT {line}: {p.transform.position:F2} grounded {body.isGrounded} zone {zones.Current} near {Usable.Nearest(p.view.position, p.reach)?.Prompt} on {(Physics.Raycast(p.transform.position, Vector3.down, out var under, 1.4f) ? under.collider.name + (Door.Carries(under.transform) ? " (moves)" : "") : "nothing")}");
             if (w[0] == "look")
             {
                 p.view.rotation = Quaternion.LookRotation(new Vector3(F(1), F(2), F(3)) - p.view.position); if (w.Length < 5) continue; yield return null; yield return null;

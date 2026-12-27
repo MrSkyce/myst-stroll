@@ -17,12 +17,19 @@ public class ExplorerController : MonoBehaviour
     public float reach = 2, climbSpeed = 1.8f;
     Usable target;
     Vector3[] way; // the ladder being climbed
+    const float Afloat = -8; // the body's height with the water at the chest
+    UndergroundZones zones;
+    Vector3 ashore; // last place on firm ground
     int step;
     public static ExplorerController Player { get; private set; }
     public bool Climbing => way != null;
     float nextSearch;
 
-    void Awake() { Player = this; }
+    void Awake()
+    {
+        Player = this;
+        gameObject.layer = 2; // Ignore Raycast: looking for the ground from inside the body must not find the body
+    }
 
     void Start()
     {
@@ -48,6 +55,7 @@ public class ExplorerController : MonoBehaviour
         if (target != null && Input.GetKeyDown(KeyCode.E)) { target.Use(); target = null; }
         if (Input.GetKeyDown(KeyCode.R) || transform.position.y < -60) { Respawn(); return; }
         if (Climbing) { FollowLadder(); return; }
+        if (!flying && FellInTheSea()) return;
 
         var input = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
         // Running starts when Shift goes down and ends when it goes up or the player stops: a missed key release cannot keep it on.
@@ -85,6 +93,23 @@ public class ExplorerController : MonoBehaviour
         }
         lag = Mathf.Clamp(lag - (transform.position.y - before), -.6f, .6f);
         lag *= Mathf.Exp(-dt * 9);
+    }
+
+    /// Puts the player who fell in the sea back on firm ground: neither the ship nor the bridge, which may have sunk.
+    bool FellInTheSea()
+    {
+        if (zones == null) zones = FindFirstObjectByType<UndergroundZones>();
+        if (zones == null || zones.Current >= 0) return false;
+        if (transform.position.y < Afloat && ashore != Vector3.zero)
+        {
+            body.enabled = false;
+            transform.position = ashore;
+            body.enabled = true;
+            vertical = 0;
+            return true;
+        }
+        if (body.isGrounded && transform.position.y > Afloat + .5f && Physics.Raycast(transform.position, Vector3.down, out var hit, 1.4f) && !Door.Carries(hit.transform)) ashore = transform.position;
+        return false;
     }
 
     /// Goes along with what moves under the feet. Not by body.Move: walls that move too would stop it.

@@ -24,7 +24,7 @@ public class Door : Usable
     float t;
 
     /// Not on its way to a pose.
-    public bool Settled => Mathf.Approximately(t, moved ? 1 : 0);
+    public bool Settled => t == (moved ? 1 : 0); // exactly: MoveTowards gets there, and what depends on the end pose waits for it
     Vector3 Travel => Vector3.Lerp(pivot, endPivot, Mathf.SmoothStep(0, 1, t)) - pivot;
 
     protected override void OnEnable() { base.OnEnable(); All.Add(this); }
@@ -52,6 +52,8 @@ public class Door : Usable
         return hit.transform;
     }
 
+    /// Ground that may go away.
+    public static bool Carries(Transform part) => All.Exists(d => d.Moves(part) || System.Array.Exists(d.footing, c => c.transform == part));
     bool Moves(Transform part) => System.Array.IndexOf(parts, part) >= 0 || System.Array.Exists(carried, d => d.Moves(part));
 
     public void SetPose(float value)

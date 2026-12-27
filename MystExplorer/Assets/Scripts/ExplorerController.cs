@@ -14,9 +14,12 @@ public class ExplorerController : MonoBehaviour
     Vector3 spawn;
     float pitch, vertical, eyeHeight, lag, idle;
     bool flying, running;
-    public float reach = 2;
+    public float reach = 2, climbSpeed = 1.8f;
     Usable target;
+    Vector3[] way; // the ladder being climbed
+    int step;
     public static ExplorerController Player { get; private set; }
+    public bool Climbing => way != null;
     float nextSearch;
 
     void Awake() { Player = this; }
@@ -40,10 +43,11 @@ public class ExplorerController : MonoBehaviour
             pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * mouseSensitivity, -89, 89);
             view.localRotation = Quaternion.Euler(pitch, 0, 0);
         }
-        if (Input.GetKeyDown(KeyCode.F)) { flying = !flying; body.enabled = !flying; vertical = 0; }
+        if (Input.GetKeyDown(KeyCode.F)) { flying = !flying; body.enabled = !flying; vertical = 0; way = null; }
         if (Time.time > nextSearch) { nextSearch = Time.time + .15f; target = Usable.Nearest(view.position, reach); }
         if (target != null && Input.GetKeyDown(KeyCode.E)) { target.Use(); target = null; }
         if (Input.GetKeyDown(KeyCode.R) || transform.position.y < -60) { Respawn(); return; }
+        if (Climbing) { FollowLadder(); return; }
 
         var input = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
         // Running starts when Shift goes down and ends when it goes up or the player stops: a missed key release cannot keep it on.
@@ -90,8 +94,21 @@ public class ExplorerController : MonoBehaviour
         Physics.SyncTransforms();
     }
 
+    public void Climb(Vector3[] path)
+    {
+        way = path; step = 0; vertical = 0; flying = false;
+        body.enabled = false;
+    }
+
+    void FollowLadder()
+    {
+        transform.position = Vector3.MoveTowards(transform.position, way[step], climbSpeed * Time.deltaTime);
+        if (transform.position == way[step] && ++step == way.Length) { way = null; body.enabled = true; }
+    }
+
     void Respawn()
     {
+        way = null;
         body.enabled = false;
         transform.position = spawn;
         vertical = 0; flying = false; lag = 0;

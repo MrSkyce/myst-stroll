@@ -52,7 +52,7 @@ public static class IslandBuilder
         fireplace.Refresh(Vector3.zero);
         // The secret passage shows between the library and the rocks: show it only from the library, the passage and the tower.
         var passage = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystLibraryPassage").gameObject.AddComponent<VisibleInside>();
-        passage.areas = new[] { Area(-29, -1.5f, -9.4f, -4, 4, -1.8f), Area(-46, -1, -13, -28.5f, 33, 4) };
+        passage.areas = new[] { Area(-29, -1.5f, -9.4f, -4, 4, -1.8f), Area(-46, -1, -13, -28.5f, 17, 4) };
         passage.Refresh(Vector3.zero);
         var doors = AddDoors(island, solid);
         AddElevator(doors.First(d => d.group == "elevator"));
@@ -74,7 +74,9 @@ public static class IslandBuilder
             new UndergroundZones.Zone { from = 2, sunless = true, entrance = Area(-1.1f, -14.5f, -13, 1.4f, -8.2f, 0), extent = new[] { Area(-1.1f, -14.5f, -13, 1.4f, -8.1f, 0), Area(-10.5f, -14.5f, -28, 10.5f, -7.5f, -8.5f) }, hideInside = AllBut("MystImagerRm") },
             // Library and its passage, then tower: the mountain runs straight through them.
             new UndergroundZones.Zone { seesOutside = true, entrance = Area(-29, -1.2f, -9.4f, -8.6f, 2.8f, -2), extent = new[] { Area(-29, -1.2f, -9.4f, -8.6f, 2.8f, -2) }, hideInside = Named("MystMountainPrefab", "baseFULLIsland-HallwayHole") },
-            new UndergroundZones.Zone { sunless = true, entrance = Area(-46, -1, -13, -28.9f, 33, 4), extent = new[] { Area(-46, -1, -13, -28.9f, 33, 4) }, hideInside = Named("MystMountainPrefab", "librarybody", "LibraryBodyWork-BackWall", "baseFULLIsland-HallwayHole", "base") },
+            new UndergroundZones.Zone { sunless = true, entrance = Area(-46, -1, -13, -28.9f, 21.5f, 4), extent = new[] { Area(-46, -1, -13, -28.9f, 21.5f, 4) }, hideInside = Named("MystMountainPrefab", "librarybody", "LibraryBodyWork-BackWall", "baseFULLIsland-HallwayHole", "base") },
+            // The top of the tower, whose window overlooks the island.
+            new UndergroundZones.Zone { from = 5, seesOutside = true, entrance = Area(-46, 21.5f, -13, -28.9f, 33, 4), extent = new[] { Area(-46, 21, -13, -28.9f, 33, 4) }, hideInside = new GameObject[0] },
         };
         PaintTerrain(island);
         CutFoliage(island);
@@ -143,7 +145,7 @@ public static class IslandBuilder
     /// Moved like doors, but worked from elsewhere.
     static readonly string[] Machines = { "elevator", "ship-lift", "clock-bridge" };
 
-    /// The elevator of the tower.
+    /// The elevator of the tower, and the two ladders above.
     static void AddElevator(Door cabin)
     {
         var e = cabin.gameObject.AddComponent<Elevator>();
@@ -158,6 +160,15 @@ public static class IslandBuilder
         cabin.parts = cabin.parts.Append(spot).ToArray();
         var call = new Vector3(-34.9f, 1.2f, -4.1f);
         e.calls = new[] { call, call + cabin.endPivot - cabin.pivot };
+        AddLadder("Ladder to the book", new Vector3(-33, 19.2f, -3.85f), new Vector3(-33, 24.2f, -3.85f), new Vector3(-31.2f, 24.2f, -3.7f));
+        AddLadder("Ladder to the key", new Vector3(-40.9f, 19.2f, -4.55f), new Vector3(-40.9f, 24.2f, -4.55f), new Vector3(-42.8f, 24.2f, -4.7f));
+    }
+
+    static void AddLadder(string name, params Vector3[] path)
+    {
+        var l = new GameObject(name).AddComponent<Ladder>();
+        l.transform.position = path[0];
+        l.path = path;
     }
 
     [Serializable] class TerrainInfo { public string material; public float[] tiling; public float heightWeight, paintWeight, sharpness; }

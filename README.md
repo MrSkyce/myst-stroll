@@ -20,7 +20,7 @@ tools/venv/bin/python tools/export_gltf.py "<game folder>/realMyst_Data" MystExp
 
 Then open `MystExplorer` in Unity, run **Island > Build Scene**, open `Assets/Scenes/Island.unity` and press **Play**.
 
-Building the scene again replaces it, including any change made by hand in the editor.
+When the scene is older than its builder or the extracted files, **Play** offers to build it again. Building the scene again replaces it, including any change made by hand in the editor.
 
 ## Controls
 

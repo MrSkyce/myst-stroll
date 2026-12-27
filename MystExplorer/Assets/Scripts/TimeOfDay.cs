@@ -25,9 +25,9 @@ public class TimeOfDay : MonoBehaviour
     {
         new Look { height = -14, light = 0, stars = 1, sea = .22f, sun = C(1, .5f, .3f), horizon = C(.13f, .15f, .21f), zenith = C(.04f, .05f, .10f), cloud = C(.15f, .17f, .23f), glow = C(.35f, .42f, .55f), sky = C(.46f, .52f, .66f), equator = C(.38f, .43f, .54f), ground = C(.25f, .27f, .33f) },
         new Look { height = -5, light = 0, stars = .25f, sea = .42f, sun = C(1, .5f, .3f), horizon = C(.42f, .31f, .33f), zenith = C(.15f, .17f, .27f), cloud = C(.38f, .29f, .33f), glow = C(.7f, .4f, .3f), sky = C(.51f, .50f, .60f), equator = C(.44f, .41f, .48f), ground = C(.28f, .26f, .29f) },
-        new Look { height = 2, light = .7f, stars = 0, sea = .75f, sun = C(1, .58f, .34f), horizon = C(.72f, .50f, .39f), zenith = C(.36f, .36f, .45f), cloud = C(.86f, .60f, .48f), glow = C(1, .6f, .32f), sky = C(.60f, .54f, .55f), equator = C(.53f, .45f, .43f), ground = C(.34f, .28f, .26f) },
-        new Look { height = 30, light = 1.7f, stars = 0, sea = 1, sun = C(1, .83f, .62f), horizon = C(.70f, .60f, .53f), zenith = C(.50f, .50f, .52f), cloud = C(.85f, .76f, .68f), glow = C(1, .80f, .55f), sky = C(.74f, .69f, .66f), equator = C(.62f, .55f, .50f), ground = C(.40f, .34f, .30f) },
-        new Look { height = 60, light = 1.9f, stars = 0, sea = 1.08f, sun = C(1, .92f, .80f), horizon = C(.76f, .70f, .64f), zenith = C(.50f, .55f, .62f), cloud = C(.92f, .87f, .81f), glow = C(1, .88f, .7f), sky = C(.78f, .77f, .77f), equator = C(.65f, .61f, .57f), ground = C(.43f, .38f, .34f) },
+        new Look { height = 2, light = .6f, stars = 0, sea = .75f, sun = C(1, .58f, .34f), horizon = C(.72f, .50f, .39f), zenith = C(.36f, .36f, .45f), cloud = C(.86f, .60f, .48f), glow = C(1, .6f, .32f), sky = C(.60f, .54f, .55f), equator = C(.53f, .45f, .43f), ground = C(.34f, .28f, .26f) },
+        new Look { height = 30, light = 1.33f, stars = 0, sea = 1, sun = C(1, .83f, .62f), horizon = C(.70f, .60f, .53f), zenith = C(.50f, .50f, .52f), cloud = C(.85f, .76f, .68f), glow = C(1, .80f, .55f), sky = C(.74f, .69f, .66f), equator = C(.62f, .55f, .50f), ground = C(.40f, .34f, .30f) },
+        new Look { height = 60, light = 1.48f, stars = 0, sea = 1.08f, sun = C(1, .92f, .80f), horizon = C(.76f, .70f, .64f), zenith = C(.50f, .55f, .62f), cloud = C(.92f, .87f, .81f), glow = C(1, .88f, .7f), sky = C(.78f, .77f, .77f), equator = C(.65f, .61f, .57f), ground = C(.43f, .38f, .34f) },
     };
     static readonly Look day = looks[3];
     static readonly string[] seaColors = { "_Deep", "_Shallow", "_Foam" };

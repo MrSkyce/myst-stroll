@@ -250,7 +250,7 @@ public static class IslandBuilder
     {
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
-        sun.intensity = 1.7f;
+        sun.intensity = 1.33f;
         sun.color = new Color(1, .83f, .62f);
         sun.shadows = LightShadows.Soft;
         sun.transform.rotation = Quaternion.Euler(30, 215, 0);
@@ -267,7 +267,7 @@ public static class IslandBuilder
             if (f.sqrMagnitude > 1e-6f) l.transform.rotation = Quaternion.LookRotation(f);
             l.type = i.type == 0 ? LightType.Spot : LightType.Point;
             l.color = new Color(i.color[0], i.color[1], i.color[2]);
-            l.intensity = i.intensity;
+            l.intensity = i.intensity > 2 ? 2 + (i.intensity - 2) * .1f : i.intensity; // up to 8 in the game, which would burn out here: Unity raises it to the power 2.2
             l.range = i.range;
             if (i.type == 0) l.spotAngle = i.spotAngle;
             lampGroups.Add((l, i.group));
@@ -317,12 +317,18 @@ public static class IslandBuilder
 /// Import settings for the exported textures.
 class IslandTextures : AssetPostprocessor
 {
+    public override uint GetVersion() => 2; // raise it to import the textures again
+
     void OnPreprocessTexture()
     {
         if (!assetPath.StartsWith("Assets/Island/textures/")) return;
         var t = (TextureImporter)assetImporter;
-        if (assetPath.EndsWith("_n.png")) t.textureType = TextureImporterType.NormalMap;
-        if (assetPath.EndsWith("_lin.png")) t.sRGBTexture = false;
+        // Not as TextureImporterType.NormalMap: Unity then moves the channels around, and glTFast's shader, which reads them as they are,
+        // leans every surface to one side.
+        bool normal = assetPath.EndsWith("_n.png");
+        t.textureType = TextureImporterType.Default;
+        t.sRGBTexture = !normal && !assetPath.EndsWith("_lin.png");
+        if (normal) t.textureCompression = TextureImporterCompression.CompressedHQ;
         t.maxTextureSize = 2048;
     }
 }

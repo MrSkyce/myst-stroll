@@ -29,7 +29,7 @@ When the scene is older than its builder or the extracted files, **Play** offers
 | WASD / ZQSD, mouse | move, look around |
 | Shift | run |
 | Space | jump |
-| E | use what is at hand: doors, elevator, ladders |
+| E | use what is at hand: doors, elevator, ladders, the sunken ship (from the dock or its model in the pool) |
 | F | fly through walls |
 | H | time of day: follow the computer's clock, or pick an hour |
 | R | return to the start |

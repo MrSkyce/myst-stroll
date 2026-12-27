@@ -14,6 +14,8 @@ public class Door : Usable
     public bool remote; // worked by a handle elsewhere, not by hand
     public Bounds keepOpen; // opens by itself, and cannot be closed, while the player is in here
     public Door[] carried = new Door[0];
+    public Collider[] barriers = new Collider[0]; // bar the way until the end pose is reached
+    public GameObject[] whileMoving = new GameObject[0]; // only there during the motion
 
     public static readonly List<Door> All = new List<Door>();
     Vector3[] positions;
@@ -32,9 +34,14 @@ public class Door : Usable
     {
         if (!moved && HoldsPlayer()) moved = true;
         if (Settled) return;
+        foreach (var g in whileMoving) if (!g.activeSelf) g.SetActive(true);
+        foreach (var b in barriers) b.enabled = true;
         var floor = Underfoot(out var spot);
         SetPose(Mathf.MoveTowards(t, moved ? 1 : 0, Time.deltaTime / seconds));
         if (floor != null) ExplorerController.Player.Carry(floor.TransformPoint(spot) - ExplorerController.Where);
+        if (!Settled) return;
+        foreach (var g in whileMoving) g.SetActive(false);
+        foreach (var b in barriers) b.enabled = !moved;
     }
 
     bool HoldsPlayer() => keepOpen.size != Vector3.zero && Camera.main != null && keepOpen.Contains(ExplorerController.Where);

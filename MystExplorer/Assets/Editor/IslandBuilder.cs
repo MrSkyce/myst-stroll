@@ -56,6 +56,7 @@ public static class IslandBuilder
         passage.Refresh(Vector3.zero);
         var doors = AddDoors(island, solid);
         AddElevator(doors.First(d => d.group == "elevator"));
+        AddShip(doors.Where(d => d.group == "ship-lift").ToArray(), island, solid);
         var sea = AddSea();
         // The generator tunnel and the stairs below the dock occupy the same place.
         GameObject[] Named(params string[] names) => island.GetComponentsInChildren<Transform>(true).Concat(solid.GetComponentsInChildren<Transform>(true)).Where(t => names.Any(n => t.name == n || t.name.StartsWith(n + "_"))).Select(t => t.gameObject).ToArray();
@@ -80,8 +81,8 @@ public static class IslandBuilder
         };
         PaintTerrain(island);
         CutFoliage(island);
-        caves.sun = AddLights();
-        SeparateRooms(island, caves.sun);
+        caves.sun = AddLights(doors);
+        SeparateRooms(island, caves.sun, doors);
         // Without the sun, the lamps set in the tower's floor light the room.
         foreach (var l in GameObject.Find("Lights").GetComponentsInChildren<Light>(true))
             if (l.name.StartsWith("Elevator Base Lights")) { l.intensity = 2.2f; l.range = 5; l.color = new Color(1, .8f, .55f); }
@@ -162,6 +163,32 @@ public static class IslandBuilder
         e.calls = new[] { call, call + cabin.endPivot - cabin.pivot };
         AddLadder("Ladder to the book", new Vector3(-33, 19.2f, -3.85f), new Vector3(-33, 24.2f, -3.85f), new Vector3(-31.2f, 24.2f, -3.7f));
         AddLadder("Ladder to the key", new Vector3(-40.9f, 19.2f, -4.55f), new Vector3(-40.9f, 24.2f, -4.55f), new Vector3(-42.8f, 24.2f, -4.7f));
+    }
+
+    /// The sunken ship: raised from the dock, or from its model in the garden's pool.
+    static void AddShip(Door[] ship, GameObject island, GameObject solid)
+    {
+        // The water it stirs, which would also flood the cabin.
+        var swirl = new[] { island, solid }.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "ShipBurble").ToArray();
+        foreach (var c in swirl.Select(t => t.GetComponent<Collider>()).Where(c => c != null)) UnityEngine.Object.DestroyImmediate(c);
+        ship[0].whileMoving = swirl.Where(t => t.GetComponent<Renderer>() != null && t.root == island.transform).Select(t => t.gameObject).ToArray();
+        foreach (var g in ship[0].whileMoving) g.SetActive(false);
+        ship[0].barriers = Barriers(solid, "colli_to_ship");
+        foreach (var at in new[] { new Vector3(-6.6f, -4.4f, 19.2f), new Vector3(5, -.3f, -3.8f) }) AddHandle("ship-lift", at, "raise the ship", "sink the ship");
+    }
+
+    static Collider[] Barriers(GameObject solid, string name)
+    {
+        var found = solid.GetComponentsInChildren<Collider>(true).Where(c => c.name == name).ToArray();
+        Debug.Log($"Island: barriers {name} {found.Length}");
+        return found;
+    }
+
+    static void AddHandle(string group, Vector3 at, string on, string off)
+    {
+        var h = new GameObject("Handle " + group).AddComponent<Handle>();
+        h.transform.position = at;
+        h.group = group; h.on = on; h.off = off;
     }
 
     static void AddLadder(string name, params Vector3[] path)
@@ -258,19 +285,20 @@ public static class IslandBuilder
     }
 
     /// Lamps and the sun ignore walls. Each closed room gets a layer, and each lamp lights only the layers of the rooms it belongs to.
-    static void SeparateRooms(GameObject island, Light sun)
+    static void SeparateRooms(GameObject island, Light sun, Door[] doors)
     {
-        const int cabin = 1 << 8, tower = 1 << 9, round = 1 << 10, generator = 1 << 11, library = 1 << 12, planetarium = 1 << 13, all = ~0;
-        var rooms = new (string group, int layer)[] { ("MystTower", 9), ("MystLibraryPassage", 9), ("MystImagerRm", 10), ("MystGenControlRm", 11), ("MystGeneratorRm", 11), ("MystGenPassageway", 11), ("MystLibrary", 12), ("MystFireplace", 12), ("MystPlanetarium", 13) };
+        const int cabin = 1 << 8, tower = 1 << 9, round = 1 << 10, generator = 1 << 11, library = 1 << 12, planetarium = 1 << 13, ship = 1 << 14, all = ~0;
+        var rooms = new (string group, int layer)[] { ("MystTower", 9), ("MystLibraryPassage", 9), ("MystImagerRm", 10), ("MystGenControlRm", 11), ("MystGeneratorRm", 11), ("MystGenPassageway", 11), ("MystLibrary", 12), ("MystFireplace", 12), ("MystPlanetarium", 13), ("MystShipCabin", 14) };
+        var openings = new System.Collections.Generic.HashSet<Transform>(doors.Where(d => !d.remote && d.group != "elevator-door").SelectMany(d => d.parts));
         foreach (var (group, layer) in rooms)
             foreach (var r in island.GetComponentsInChildren<Transform>(true).First(t => t.name == group).GetComponentsInChildren<Renderer>(true))
             {
-                if (r.name.StartsWith("Door")) continue; // seen from both sides
+                if (openings.Contains(r.transform)) continue; // seen from both sides
                 var c = r.bounds.center;
                 if (layer == 10 && (c.y > -6.5f || c.z > 6)) continue; // the entrance on the dock
                 r.gameObject.layer = layer;
             }
-        sun.cullingMask = ~(cabin | tower | round | generator | library | planetarium);
+        sun.cullingMask = ~(cabin | tower | round | generator | library | planetarium | ship);
         foreach (var (lamp, group) in lampGroups)
             lamp.cullingMask = group switch
             {
@@ -279,13 +307,14 @@ public static class IslandBuilder
                 "MystImagerRm" => lamp.transform.position.y < -6 ? round : all & ~(tower | generator),
                 "MystGenControlRm" or "MystGeneratorRm" => generator,
                 "MystGenPassageway" => all & ~(tower | round),
-                _ => all & ~(tower | round | generator),
+                "MystShipCabin" => ship,
+                _ => all & ~(tower | round | generator | ship),
             };
     }
 
     static readonly System.Collections.Generic.List<(Light, string)> lampGroups = new System.Collections.Generic.List<(Light, string)>();
 
-    static Light AddLights()
+    static Light AddLights(Door[] doors)
     {
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -310,6 +339,7 @@ public static class IslandBuilder
             l.range = i.range;
             if (i.type == 0) l.spotAngle = i.spotAngle;
             lampGroups.Add((l, i.group));
+            if (i.door >= 0) doors[i.door].parts = doors[i.door].parts.Append(l.transform).ToArray();
         }
         return sun;
     }

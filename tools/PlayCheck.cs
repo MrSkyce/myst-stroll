@@ -7,6 +7,7 @@ using UnityEngine;
 /// at x y z | walk x z | use | wait seconds | look x y z [picture] | hour h | where text
 public static class PlayCheck
 {
+    public static void Build() { IslandBuilder.Build(); Run(); }
     public static void Run() { EditorSceneManager.OpenScene("Assets/Scenes/Island.unity"); SessionState.SetBool("PlayCheck", true); EditorApplication.EnterPlaymode(); }
     [InitializeOnLoadMethod] static void Resume()
     {

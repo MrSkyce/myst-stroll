@@ -56,6 +56,7 @@ public static class IslandBuilder
         passage.Refresh(Vector3.zero);
         var doors = AddDoors(island, solid);
         AddElevator(doors.First(d => d.group == "elevator"));
+        AddGeneratorHall(island);
         AddClock(doors.First(d => d.group == "clock-bridge"), solid);
         AddShip(doors.Where(d => d.group == "ship-lift").ToArray(), island, solid);
         var sea = AddSea();
@@ -179,6 +180,71 @@ public static class IslandBuilder
         ship[0].footing = Solids(solid, "collishipbridge");
         foreach (var c in ship[0].footing) c.enabled = false;
         foreach (var at in new[] { new Vector3(-6.6f, -4.4f, 19.2f), new Vector3(5, -.3f, -3.8f) }) AddHandle("ship-lift", at, "raise the ship", "sink the ship");
+    }
+
+    /// The game only showed the generator hall through the control room's window: close its open end with rock around that window,
+    /// and set a ladder below it.
+    static void AddGeneratorHall(GameObject island)
+    {
+        var parts = island.GetComponentsInChildren<Renderer>(true);
+        var hall = parts.First(p => p.name == "tunnel01").transform.parent;
+        Vector3 a = new Vector3(-3.10f, 0, -9.96f), b = new Vector3(-3.68f, 0, -7.91f), along = (b - a).normalized, outward = Vector3.Cross(along, Vector3.up).normalized;
+        if (outward.x > 0) outward = -outward;
+        float width = Vector3.Distance(a, b), sill = -12.25f, lintel = -11.21f, ground = -24.19f;
+
+        // A grid of rock, finer than its bumps, with lines along the window's edges.
+        float[] Lines(float from, float to, params float[] fixedOnes) => Enumerable.Range(0, (int)((to - from) / .7f) + 1).Select(i => from + i * .7f).Where(v => fixedOnes.All(f => Mathf.Abs(f - v) > .3f)).Concat(fixedOnes).OrderBy(v => v).ToArray();
+        float[] us = Lines(-20, 22, 0, width), vs = Lines(ground - .5f, -4, sill, lintel);
+        var points = new System.Collections.Generic.List<Vector3>();
+        var uv = new System.Collections.Generic.List<Vector2>();
+        foreach (var v in vs)
+            foreach (var u in us)
+            {
+                // Flat around the window and behind the ladder.
+                float aside = Mathf.Max(Mathf.Abs(u - width / 2) - width / 2, 0), above = Mathf.Max(v - lintel, 0);
+                float bump = Mathf.PerlinNoise(u * .35f + 40, v * .35f + 40) * 1.6f * Mathf.Clamp01(Mathf.Max(aside, above) / 2);
+                points.Add(a + along * u + Vector3.up * v + outward * (.06f + bump));
+                uv.Add(new Vector2(u, v) / 17);
+            }
+        var faces = new System.Collections.Generic.List<int>();
+        for (int j = 0; j + 1 < vs.Length; j++)
+            for (int i = 0; i + 1 < us.Length; i++)
+            {
+                if (us[i] > -.01f && us[i + 1] < width + .01f && vs[j] > sill - .01f && vs[j + 1] < lintel + .01f) continue;
+                int k = j * us.Length + i, l = k + us.Length;
+                faces.AddRange(new[] { k, k + 1, l, l, k + 1, l + 1 });
+            }
+        if (Vector3.Dot(Vector3.Cross(points[faces[1]] - points[faces[0]], points[faces[2]] - points[faces[0]]), outward) < 0) faces.Reverse();
+        var mesh = new Mesh { name = "Generator hall end" };
+        mesh.SetVertices(points);
+        mesh.SetUVs(0, uv);
+        mesh.SetTriangles(faces, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateTangents();
+        var wall = new GameObject("Generator hall end", typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider));
+        wall.GetComponent<MeshFilter>().sharedMesh = wall.GetComponent<MeshCollider>().sharedMesh = mesh;
+        wall.GetComponent<MeshRenderer>().sharedMaterial = parts.First(p => p.name == "tunnel01").sharedMaterial;
+        wall.transform.SetParent(hall, true);
+
+        var metal = parts.First(p => p.name == "over_pype01").sharedMaterial;
+        var foot = a + along * (width / 2) + outward * .3f + Vector3.up * ground;
+        var facing = Quaternion.LookRotation(outward);
+        void Bar(Vector3 at, Vector3 size)
+        {
+            var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bar.name = "Generator ladder";
+            UnityEngine.Object.DestroyImmediate(bar.GetComponent<Collider>()); // one would stumble over it
+            bar.transform.SetPositionAndRotation(at, facing);
+            bar.transform.localScale = size;
+            bar.GetComponent<Renderer>().sharedMaterial = metal;
+            bar.transform.SetParent(hall, true);
+        }
+        float height = sill - .1f - ground;
+        foreach (float side in new[] { -.27f, .27f }) Bar(foot + along * side + Vector3.up * height / 2, new Vector3(.05f, height, .07f));
+        for (float h = .3f; h < height; h += .3f) Bar(foot + Vector3.up * h, new Vector3(.54f, .035f, .035f));
+
+        float hang = -12.45f - ground; // eyes at the middle of the window
+        AddLadder("Ladder to the control room", foot + outward * 1.1f + Vector3.up * 1, foot + outward * .5f + Vector3.up * 1.2f, foot + outward * .5f + Vector3.up * hang, foot - outward * 1.7f + Vector3.up * (hang + .15f));
     }
 
     /// The clock tower: its bridge of gears rises out of the water, at the red button on the shore.

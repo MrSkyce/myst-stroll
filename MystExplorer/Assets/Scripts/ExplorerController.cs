@@ -30,7 +30,7 @@ public class ExplorerController : MonoBehaviour
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
-        if (Input.GetMouseButtonDown(0)) Cursor.lockState = CursorLockMode.Locked;
+        if (Input.GetMouseButtonDown(0) && !TimeOfDay.UnderPointer) Cursor.lockState = CursorLockMode.Locked;
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             transform.Rotate(0, Input.GetAxis("Mouse X") * mouseSensitivity, 0);
@@ -40,7 +40,6 @@ public class ExplorerController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F)) { flying = !flying; body.enabled = !flying; vertical = 0; }
         if (Time.time > nextSearch) { nextSearch = Time.time + .15f; door = Door.Nearest(view.position, reach); }
         if (door != null && Input.GetKeyDown(KeyCode.E)) door.Toggle();
-        if (Input.GetKeyDown(KeyCode.T)) foreach (var v in FindObjectsByType<VisibleInside>(FindObjectsSortMode.None)) v.alwaysShow = !v.alwaysShow;
         if (Input.GetKeyDown(KeyCode.R) || transform.position.y < -60) { Respawn(); return; }
 
         var input = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
@@ -93,6 +92,6 @@ public class ExplorerController : MonoBehaviour
     {
         if (door != null) GUI.Label(new Rect(Screen.width / 2 - 60, Screen.height * .7f, 200, 24), "E: open / close");
         if (Time.timeSinceLevelLoad < 12)
-            GUI.Label(new Rect(16, 12, 900, 24), "ZQSD/WASD: move   Shift: run   Space: jump   E: doors   F: fly through walls   T: show/hide tower interior   R: respawn   Esc: free mouse");
+            GUI.Label(new Rect(16, 12, 1150, 24), "ZQSD/WASD: move   Shift: run   Space: jump   E: doors   F: fly through walls   H: time of day   R: respawn   Esc: free mouse");
     }
 }

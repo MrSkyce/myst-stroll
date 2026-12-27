@@ -99,6 +99,9 @@ public static class IslandBuilder
         RenderSettings.fogColor = haze;
         RenderSettings.fogDensity = .0065f;
 
+        var time = caves.sun.gameObject.AddComponent<TimeOfDay>();
+        time.sun = caves.sun; time.caves = caves; time.sea = sea.GetComponent<Renderer>();
+
         Directory.CreateDirectory("Assets/Scenes");
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

@@ -31,7 +31,7 @@ Building the scene again replaces it, including any change made by hand in the e
 | Space | jump |
 | E | open or close a door |
 | F | fly through walls |
-| T | show or hide the tower interior |
+| H | time of day: follow the computer's clock, or pick an hour |
 | R | return to the start |
 | Esc | release the mouse |
 

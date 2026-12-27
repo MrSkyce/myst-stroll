@@ -5,7 +5,6 @@ public class VisibleInside : MonoBehaviour
 {
     public Bounds[] areas;
     public GameObject[] also = new GameObject[0]; // single objects that belong to the same interior
-    public bool alwaysShow;
 
     void Update()
     {
@@ -14,7 +13,7 @@ public class VisibleInside : MonoBehaviour
 
     public void Refresh(Vector3 eye)
     {
-        bool show = alwaysShow || System.Array.Exists(areas, a => a.Contains(eye));
+        bool show = System.Array.Exists(areas, a => a.Contains(eye));
         foreach (Transform child in transform)
             if (child.gameObject.activeSelf != show) child.gameObject.SetActive(show);
         foreach (var g in also)

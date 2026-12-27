@@ -56,6 +56,7 @@ public static class IslandBuilder
         passage.Refresh(Vector3.zero);
         var doors = AddDoors(island, solid);
         AddElevator(doors.First(d => d.group == "elevator"));
+        AddClock(doors.First(d => d.group == "clock-bridge"), solid);
         AddShip(doors.Where(d => d.group == "ship-lift").ToArray(), island, solid);
         var sea = AddSea();
         // The generator tunnel and the stairs below the dock occupy the same place.
@@ -173,14 +174,25 @@ public static class IslandBuilder
         foreach (var c in swirl.Select(t => t.GetComponent<Collider>()).Where(c => c != null)) UnityEngine.Object.DestroyImmediate(c);
         ship[0].whileMoving = swirl.Where(t => t.GetComponent<Renderer>() != null && t.root == island.transform).Select(t => t.gameObject).ToArray();
         foreach (var g in ship[0].whileMoving) g.SetActive(false);
-        ship[0].barriers = Barriers(solid, "colli_to_ship");
+        ship[0].barriers = Solids(solid, "colli_to_ship");
         foreach (var at in new[] { new Vector3(-6.6f, -4.4f, 19.2f), new Vector3(5, -.3f, -3.8f) }) AddHandle("ship-lift", at, "raise the ship", "sink the ship");
     }
 
-    static Collider[] Barriers(GameObject solid, string name)
+    /// The clock tower: its bridge of gears rises out of the water, at the red button on the shore.
+    static void AddClock(Door bridge, GameObject solid)
     {
-        var found = solid.GetComponentsInChildren<Collider>(true).Where(c => c.name == name).ToArray();
-        Debug.Log($"Island: barriers {name} {found.Length}");
+        bridge.footing = Solids(solid, "collidefacesGearBridge");
+        foreach (var c in bridge.footing) c.enabled = false;
+        bridge.barriers = Solids(solid, "colli_to_clocktower");
+        // The game moved the player in and out by itself.
+        foreach (var c in Solids(solid, "EmptyBlocker-clock_to_myst", "EmptyBlocker-toClock", "clockdoorBlocker")) UnityEngine.Object.DestroyImmediate(c);
+        AddHandle("clock-bridge", new Vector3(33.43f, -6.3f, 3.98f), "raise the bridge", "lower the bridge");
+    }
+
+    static Collider[] Solids(GameObject solid, params string[] names)
+    {
+        var found = solid.GetComponentsInChildren<Collider>(true).Where(c => names.Contains(c.name)).ToArray();
+        Debug.Log($"Island: solids {string.Join(" ", names)} {found.Length}");
         return found;
     }
 
@@ -287,8 +299,8 @@ public static class IslandBuilder
     /// Lamps and the sun ignore walls. Each closed room gets a layer, and each lamp lights only the layers of the rooms it belongs to.
     static void SeparateRooms(GameObject island, Light sun, Door[] doors)
     {
-        const int cabin = 1 << 8, tower = 1 << 9, round = 1 << 10, generator = 1 << 11, library = 1 << 12, planetarium = 1 << 13, ship = 1 << 14, all = ~0;
-        var rooms = new (string group, int layer)[] { ("MystTower", 9), ("MystLibraryPassage", 9), ("MystImagerRm", 10), ("MystGenControlRm", 11), ("MystGeneratorRm", 11), ("MystGenPassageway", 11), ("MystLibrary", 12), ("MystFireplace", 12), ("MystPlanetarium", 13), ("MystShipCabin", 14) };
+        const int cabin = 1 << 8, tower = 1 << 9, round = 1 << 10, generator = 1 << 11, library = 1 << 12, planetarium = 1 << 13, ship = 1 << 14, clock = 1 << 15, all = ~0;
+        var rooms = new (string group, int layer)[] { ("MystTower", 9), ("MystLibraryPassage", 9), ("MystImagerRm", 10), ("MystGenControlRm", 11), ("MystGeneratorRm", 11), ("MystGenPassageway", 11), ("MystLibrary", 12), ("MystFireplace", 12), ("MystPlanetarium", 13), ("MystShipCabin", 14), ("MystClocktower", 15) };
         var openings = new System.Collections.Generic.HashSet<Transform>(doors.Where(d => !d.remote && d.group != "elevator-door").SelectMany(d => d.parts));
         foreach (var (group, layer) in rooms)
             foreach (var r in island.GetComponentsInChildren<Transform>(true).First(t => t.name == group).GetComponentsInChildren<Renderer>(true))
@@ -298,7 +310,7 @@ public static class IslandBuilder
                 if (layer == 10 && (c.y > -6.5f || c.z > 6)) continue; // the entrance on the dock
                 r.gameObject.layer = layer;
             }
-        sun.cullingMask = ~(cabin | tower | round | generator | library | planetarium | ship);
+        sun.cullingMask = ~(cabin | tower | round | generator | library | planetarium | ship | clock);
         foreach (var (lamp, group) in lampGroups)
             lamp.cullingMask = group switch
             {
@@ -308,7 +320,8 @@ public static class IslandBuilder
                 "MystGenControlRm" or "MystGeneratorRm" => generator,
                 "MystGenPassageway" => all & ~(tower | round),
                 "MystShipCabin" => ship,
-                _ => all & ~(tower | round | generator | ship),
+                "MystClocktower" => clock,
+                _ => all & ~(tower | round | generator | ship | clock),
             };
     }
 

@@ -177,7 +177,7 @@ public static class IslandBuilder
         }).ToArray();
         var book = AddLadder("Ladder to the book", new Vector3(-33, 19.2f, -3.85f), new Vector3(-33, 24.2f, -3.85f), new Vector3(-31.2f, 24.2f, -3.7f));
         var key = AddLadder("Ladder to the key", new Vector3(-40.9f, 19.2f, -4.55f), new Vector3(-40.9f, 24.2f, -4.55f), new Vector3(-42.8f, 24.2f, -4.7f));
-        return new System.Collections.Generic.List<Transform> { e.calls[1], book, key };
+        return new System.Collections.Generic.List<Transform> { e.calls[0], e.calls[1], book, key };
     }
 
     /// The map in the library turns the top of the tower towards a landmark of the island.

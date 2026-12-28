@@ -90,7 +90,8 @@ def under(t, name):
         t = pid(tr[t]["m_Father"])
     return False
 def turns(t): return under(t, "my_tower_towerrotation")  # the top of the tower, which turns as a whole
-def label(t, n): d = door(t); return "Door%d:%s" % (d, n) if d is not None else "Turning:" + n if turns(t) else n
+SHAFT = ("my_tower_elevbasic01", "my_tower_elevbasic02", "mt_tr_slope01")  # the foot of the elevator, which has to turn along; its lamps stay
+def label(t, n): d = door(t); return "Door%d:%s" % (d, n) if d is not None else "Turning:" + n if turns(t) or any(under(t, s) for s in SHAFT) else n
 for t, i in DOOR.items(): c = door(pid(tr[t]["m_Father"])); door_list[i]["carrier"] = -1 if c is None else c  # the elevator's door moves with it
 json.dump(dict(doors=door_list), open(os.path.join(OUT, "doors.json"), "w"))
 

@@ -3,13 +3,13 @@ using UnityEngine;
 /// Turns the top of the tower so that its narrow window faces the next landmark. Worked from the map in the library.
 public class TurningTower : Usable
 {
-    public Transform[] parts; // of the room at the top
+    public Transform[] parts; // the room at the top and the elevator's shaft
     public Vector3 centre;
     public Transform outside; // the same tower as seen from the island
-    public Door cabin; // the elevator, in line with the room above and with the passage below
+    public Door cabin; // the elevator
     public string[] landmarks;
     public float[] angles; // for each landmark, in degrees
-    public float speed = 20;
+    public float speed = 30; // over before one can run there
     public int facing = -1; // the landmark it faces or turns to
 
     Vector3[] positions;
@@ -44,6 +44,6 @@ public class TurningTower : Usable
         for (int i = 0; i < parts.Length; i++)
             parts[i].SetPositionAndRotation(centre + turn * (positions[i] - centre), turn * rotations[i]);
         outside.rotation = turn * outsideRest;
-        cabin.Twist(angle);
+        cabin.Turn(centre, turn);
     }
 }

@@ -23,7 +23,6 @@ public class Door : Usable
     /// Where this one's own carrier was, and is.
     Vector3 carrierFrom, carrierTo;
     Quaternion carrierTurn = Quaternion.identity;
-    [System.NonSerialized] public float twist; // degrees it turns on its way to the end pose: the elevator follows the top of the tower
 
     /// Not on its way to a pose.
     public bool Settled => t == (moved ? 1 : 0); // exactly: MoveTowards gets there, and what depends on the end pose waits for it
@@ -36,9 +35,8 @@ public class Door : Usable
         if (!moved && HoldsPlayer()) moved = true;
         if (Settled) return;
         var floor = Underfoot(out var spot);
-        var facing = floor != null ? floor.rotation : Quaternion.identity;
         SetPose(Mathf.MoveTowards(t, moved ? 1 : 0, Time.deltaTime / seconds));
-        if (floor != null) ExplorerController.Player.Carry(floor.TransformPoint(spot) - ExplorerController.Where, Mathf.DeltaAngle(0, (floor.rotation * Quaternion.Inverse(facing)).eulerAngles.y));
+        if (floor != null) ExplorerController.Player.Carry(floor.TransformPoint(spot) - ExplorerController.Where);
     }
 
     bool HoldsPlayer() => keepOpen.size != Vector3.zero && Camera.main != null && keepOpen.Contains(ExplorerController.Where);
@@ -56,7 +54,12 @@ public class Door : Usable
     public static bool Carries(Transform part) => All.Exists(d => d.Moves(part) || System.Array.Exists(d.footing, c => c.transform == part));
     bool Moves(Transform part) => System.Array.IndexOf(parts, part) >= 0 || System.Array.Exists(carried, d => d.Moves(part));
 
-    public void Twist(float degrees) { twist = degrees; SetPose(t); }
+    /// Turns the whole of it, wherever it is on its way.
+    public void Turn(Vector3 centre, Quaternion turn)
+    {
+        carrierFrom = carrierTo = centre; carrierTurn = turn;
+        SetPose(t);
+    }
 
     public void SetPose(float value)
     {
@@ -69,7 +72,7 @@ public class Door : Usable
         foreach (var c in barriers) c.enabled = t < 1;
         foreach (var c in footing) c.enabled = t >= 1;
         float s = Mathf.SmoothStep(0, 1, t);
-        var turn = carrierTurn * Quaternion.AngleAxis(twist * s, Vector3.up) * Quaternion.Slerp(Quaternion.identity, endRotation, s);
+        var turn = carrierTurn * Quaternion.Slerp(Quaternion.identity, endRotation, s);
         var at = carrierTo + carrierTurn * (Vector3.Lerp(pivot, endPivot, s) - carrierFrom);
         for (int i = 0; i < parts.Length; i++)
             parts[i].SetPositionAndRotation(at + turn * (positions[i] - pivot), turn * rotations[i]);

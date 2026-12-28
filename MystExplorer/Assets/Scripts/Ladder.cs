@@ -3,16 +3,19 @@ using UnityEngine;
 /// Climbed as a whole with E, from either end.
 public class Ladder : Usable
 {
-    public Vector3[] path; // where the player's body goes, from the bottom to the top
+    public Vector3[] path; // where the player's body goes, from the bottom to the top, relative to this object
 
-    bool Below => Vector3.Distance(ExplorerController.Where, path[0]) < Vector3.Distance(ExplorerController.Where, path[path.Length - 1]);
+    Vector3 At(int i) => transform.TransformPoint(path[i]);
+    float ToBottom => Vector3.Distance(ExplorerController.Where, At(0));
+    float ToTop => Vector3.Distance(ExplorerController.Where, At(path.Length - 1));
+    bool Below => ToBottom < ToTop;
 
     public override string Prompt => Below ? "climb up" : "climb down";
-    public override float Distance(Vector3 point) => ExplorerController.Player.Climbing ? float.MaxValue : Mathf.Min(Vector3.Distance(ExplorerController.Where, path[0]), Vector3.Distance(ExplorerController.Where, path[path.Length - 1]));
+    public override float Distance(Vector3 point) => ExplorerController.Player.Climbing ? float.MaxValue : Mathf.Min(ToBottom, ToTop);
 
     public override void Use()
     {
-        var way = (Vector3[])path.Clone();
+        var way = System.Array.ConvertAll(path, p => transform.TransformPoint(p));
         if (!Below) System.Array.Reverse(way);
         ExplorerController.Player.Climb(way);
     }

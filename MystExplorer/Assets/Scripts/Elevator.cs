@@ -6,7 +6,7 @@ public class Elevator : Usable
 {
     public Door cabin;
     public Transform button;
-    public Vector3[] calls; // where it can be called from: below, above
+    public Transform[] calls; // where it can be called from: below, above
     public string doors;
     bool busy;
 
@@ -18,7 +18,7 @@ public class Elevator : Usable
     public override float Distance(Vector3 point)
     {
         if (busy) return float.MaxValue;
-        float away = Vector3.Distance(point, calls[1 - Floor]);
+        float away = Vector3.Distance(point, calls[1 - Floor].position);
         return Mathf.Min(away, Inside(point) ? Vector3.Distance(point, button.position) * .5f : float.MaxValue); // rather the button than the door next to it
     }
 

@@ -113,9 +113,10 @@ public class ExplorerController : MonoBehaviour
     }
 
     /// Goes along with what moves under the feet. Not by body.Move: walls that move too would stop it.
-    public void Carry(Vector3 by)
+    public void Carry(Vector3 by, float turn)
     {
         transform.position += by;
+        transform.Rotate(0, turn, 0);
         Physics.SyncTransforms();
     }
 

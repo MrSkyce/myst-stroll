@@ -19,12 +19,14 @@ public class Door : Usable
     public static readonly List<Door> All = new List<Door>();
     Vector3[] positions;
     Quaternion[] rotations;
-    Vector3 shift; // how far this one's own carrier has moved
     float t;
+    /// Where this one's own carrier was, and is.
+    Vector3 carrierFrom, carrierTo;
+    Quaternion carrierTurn = Quaternion.identity;
+    [System.NonSerialized] public float twist; // degrees it turns on its way to the end pose: the elevator follows the top of the tower
 
     /// Not on its way to a pose.
     public bool Settled => t == (moved ? 1 : 0); // exactly: MoveTowards gets there, and what depends on the end pose waits for it
-    Vector3 Travel => Vector3.Lerp(pivot, endPivot, Mathf.SmoothStep(0, 1, t)) - pivot;
 
     protected override void OnEnable() { base.OnEnable(); All.Add(this); }
     protected override void OnDisable() { base.OnDisable(); All.Remove(this); }
@@ -34,8 +36,9 @@ public class Door : Usable
         if (!moved && HoldsPlayer()) moved = true;
         if (Settled) return;
         var floor = Underfoot(out var spot);
+        var facing = floor != null ? floor.rotation : Quaternion.identity;
         SetPose(Mathf.MoveTowards(t, moved ? 1 : 0, Time.deltaTime / seconds));
-        if (floor != null) ExplorerController.Player.Carry(floor.TransformPoint(spot) - ExplorerController.Where);
+        if (floor != null) ExplorerController.Player.Carry(floor.TransformPoint(spot) - ExplorerController.Where, Mathf.DeltaAngle(0, (floor.rotation * Quaternion.Inverse(facing)).eulerAngles.y));
     }
 
     bool HoldsPlayer() => keepOpen.size != Vector3.zero && Camera.main != null && keepOpen.Contains(ExplorerController.Where);
@@ -53,6 +56,8 @@ public class Door : Usable
     public static bool Carries(Transform part) => All.Exists(d => d.Moves(part) || System.Array.Exists(d.footing, c => c.transform == part));
     bool Moves(Transform part) => System.Array.IndexOf(parts, part) >= 0 || System.Array.Exists(carried, d => d.Moves(part));
 
+    public void Twist(float degrees) { twist = degrees; SetPose(t); }
+
     public void SetPose(float value)
     {
         if (positions == null)
@@ -63,11 +68,16 @@ public class Door : Usable
         t = value;
         foreach (var c in barriers) c.enabled = t < 1;
         foreach (var c in footing) c.enabled = t >= 1;
-        var turn = Quaternion.Slerp(Quaternion.identity, endRotation, Mathf.SmoothStep(0, 1, t));
-        var at = pivot + Travel + shift;
+        float s = Mathf.SmoothStep(0, 1, t);
+        var turn = carrierTurn * Quaternion.AngleAxis(twist * s, Vector3.up) * Quaternion.Slerp(Quaternion.identity, endRotation, s);
+        var at = carrierTo + carrierTurn * (Vector3.Lerp(pivot, endPivot, s) - carrierFrom);
         for (int i = 0; i < parts.Length; i++)
             parts[i].SetPositionAndRotation(at + turn * (positions[i] - pivot), turn * rotations[i]);
-        foreach (var d in carried) { d.shift = Travel + shift; d.SetPose(d.t); }
+        foreach (var d in carried)
+        {
+            d.carrierFrom = pivot; d.carrierTo = at; d.carrierTurn = turn;
+            d.SetPose(d.t);
+        }
     }
 
     /// Distance from a point to the door, measured to its solid or visible parts.

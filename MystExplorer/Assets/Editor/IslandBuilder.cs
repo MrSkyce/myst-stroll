@@ -13,7 +13,7 @@ public static class IslandBuilder
     const float SeaLevel = -8.1f;
 
     [Serializable] class LightList { public LightInfo[] lights; }
-    [Serializable] class LightInfo { public string name, group; public int type, door; public float[] position, forward, color; public float intensity, range, spotAngle; }
+    [Serializable] class LightInfo { public string name, group; public int type, door; public bool turns; public float[] position, forward, color; public float intensity, range, spotAngle; }
 
     [MenuItem("Island/Build Scene")]
     public static void Build()
@@ -55,7 +55,8 @@ public static class IslandBuilder
         passage.areas = new[] { Area(-29, -1.5f, -9.4f, -4, 4, -1.8f), Area(-46, -1, -13, -28.5f, 17, 4) };
         passage.Refresh(Vector3.zero);
         var doors = AddDoors(island, solid);
-        AddElevator(doors.First(d => d.group == "elevator"));
+        var elevator = doors.First(d => d.group == "elevator");
+        var turning = AddElevator(elevator);
         AddGeneratorHall(island);
         AddClock(doors.First(d => d.group == "clock-bridge"), solid);
         AddShip(doors.Where(d => d.group == "ship-lift").ToArray(), solid);
@@ -83,7 +84,8 @@ public static class IslandBuilder
         };
         PaintTerrain(island);
         CutFoliage(island);
-        caves.sun = AddLights(doors);
+        caves.sun = AddLights(doors, turning);
+        AddTurningTower(elevator, turning, island, solid);
         SeparateRooms(island, caves.sun, doors);
         // Without the sun, the lamps set in the tower's floor light the room.
         foreach (var l in GameObject.Find("Lights").GetComponentsInChildren<Light>(true))
@@ -152,7 +154,8 @@ public static class IslandBuilder
     static readonly string[] Machines = { "elevator", "ship-lift", "clock-bridge" };
 
     /// The elevator of the tower, and the two ladders above.
-    static void AddElevator(Door cabin)
+    /// Returns what turns with the top of the tower.
+    static System.Collections.Generic.List<Transform> AddElevator(Door cabin)
     {
         var e = cabin.gameObject.AddComponent<Elevator>();
         e.cabin = cabin;
@@ -165,9 +168,34 @@ public static class IslandBuilder
         e.button = spot;
         cabin.parts = cabin.parts.Append(spot).ToArray();
         var call = new Vector3(-34.9f, 1.2f, -4.1f);
-        e.calls = new[] { call, call + cabin.endPivot - cabin.pivot };
-        AddLadder("Ladder to the book", new Vector3(-33, 19.2f, -3.85f), new Vector3(-33, 24.2f, -3.85f), new Vector3(-31.2f, 24.2f, -3.7f));
-        AddLadder("Ladder to the key", new Vector3(-40.9f, 19.2f, -4.55f), new Vector3(-40.9f, 24.2f, -4.55f), new Vector3(-42.8f, 24.2f, -4.7f));
+        e.calls = new[] { call, call + cabin.endPivot - cabin.pivot }.Select(at =>
+        {
+            var t = new GameObject("Call").transform;
+            t.SetParent(e.transform);
+            t.position = at;
+            return t;
+        }).ToArray();
+        var book = AddLadder("Ladder to the book", new Vector3(-33, 19.2f, -3.85f), new Vector3(-33, 24.2f, -3.85f), new Vector3(-31.2f, 24.2f, -3.7f));
+        var key = AddLadder("Ladder to the key", new Vector3(-40.9f, 19.2f, -4.55f), new Vector3(-40.9f, 24.2f, -4.55f), new Vector3(-42.8f, 24.2f, -4.7f));
+        return new System.Collections.Generic.List<Transform> { e.calls[1], book, key };
+    }
+
+    /// The map in the library turns the top of the tower towards a landmark of the island.
+    static void AddTurningTower(Door cabin, System.Collections.Generic.List<Transform> turning, GameObject island, GameObject solid)
+    {
+        turning.AddRange(new[] { island, solid }.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("Turning:")));
+        var tower = new GameObject("Map turning the tower").AddComponent<TurningTower>();
+        tower.transform.position = new Vector3(-9, .5f, -7.6f);
+        tower.parts = turning.ToArray();
+        tower.cabin = cabin;
+        tower.centre = new Vector3(-36.96f, 0, -4.23f);
+        tower.outside = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "towerlotat");
+        foreach (var t in turning.Append(tower.outside)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+        var window = Quaternion.Euler(0, 84.75f, 0) * Vector3.forward; // where the narrow window looks at first
+        var sights = new (string name, Vector3 at)[] { ("the ship", new Vector3(-4.6f, 0, 23.5f)), ("the log cabin", new Vector3(15.6f, 0, 7.2f)), ("the rocket", new Vector3(-27.7f, 0, -27.5f)), ("the great gears", new Vector3(-29.5f, 0, 17)) };
+        tower.landmarks = sights.Select(s => s.name).ToArray();
+        tower.angles = sights.Select(s => Vector3.SignedAngle(window, s.at - tower.centre, Vector3.up)).ToArray();
+        Debug.Log($"Island: {turning.Count} parts turn with the tower: " + string.Join(", ", sights.Select((s, i) => $"{s.name} {tower.angles[i]:F0}")));
     }
 
     /// The sunken ship: raised from the dock, or from its model in the garden's pool.
@@ -282,11 +310,12 @@ public static class IslandBuilder
         h.group = group; h.on = on; h.off = off;
     }
 
-    static void AddLadder(string name, params Vector3[] path)
+    static Transform AddLadder(string name, params Vector3[] path)
     {
         var l = new GameObject(name).AddComponent<Ladder>();
         l.transform.position = path[0];
-        l.path = path;
+        l.path = path.Select(p => p - path[0]).ToArray();
+        return l.transform;
     }
 
     [Serializable] class TerrainInfo { public string material; public float[] tiling; public float heightWeight, paintWeight, sharpness; }
@@ -406,7 +435,7 @@ public static class IslandBuilder
 
     static readonly System.Collections.Generic.List<(Light, string)> lampGroups = new System.Collections.Generic.List<(Light, string)>();
 
-    static Light AddLights(Door[] doors)
+    static Light AddLights(Door[] doors, System.Collections.Generic.List<Transform> turning)
     {
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -432,6 +461,7 @@ public static class IslandBuilder
             if (i.type == 0) l.spotAngle = i.spotAngle;
             lampGroups.Add((l, i.group));
             if (i.door >= 0) doors[i.door].parts = doors[i.door].parts.Append(l.transform).ToArray();
+            else if (i.turns) turning.Add(l.transform);
         }
         return sun;
     }

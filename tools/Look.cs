@@ -1,7 +1,7 @@
 using System.Linq;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-/// Tools for looking at places: LOOK file lines "name hour zone ex ey ez tx ty tz" ; "pose group value" ; "ray x y z" ; "names x y z r".
+/// Tools for looking at places: LOOK file lines "name hour zone ex ey ez tx ty tz" ; "pose group value" ; "turn degrees" ; "ray x y z" ; "names x y z r".
 public static class Look
 {
     public static void Build() { IslandBuilder.Build(); Run(); }
@@ -15,6 +15,7 @@ public static class Look
         {
             var w = line.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); if (w.Length < 2) continue; float F(int i) => float.Parse(w[i], inv); Vector3 V(int i) => new Vector3(F(i), F(i + 1), F(i + 2));
             if (w[0] == "pose") { foreach (var d in doors) if (d.group == w[1]) d.SetPose(F(2)); Physics.SyncTransforms(); continue; }
+            if (w[0] == "turn") { Object.FindFirstObjectByType<TurningTower>().SetAngle(F(1)); Physics.SyncTransforms(); continue; }
             if (w[0] == "zone") { int q = (int)F(1); if (q >= 0 && z.zones[q].from >= 0) z.Enter(z.zones[q].from); z.Enter(q); foreach (var v in vis) v.Refresh(w.Length > 4 ? V(2) : Vector3.zero); Physics.SyncTransforms(); continue; }
             if (w[0] == "ray") { Debug.Log($"RAY {V(1):F2}: " + string.Join(" ", Physics.RaycastAll(V(1), Vector3.down, 40).OrderBy(h => h.distance).Take(8).Select(h => $"{h.point.y:F2}:{h.collider.name}"))); continue; }
             if (w[0] == "see") // everything visible along a line, from the visual meshes

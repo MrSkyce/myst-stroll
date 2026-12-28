@@ -26,7 +26,7 @@ public static class ReachCheck
         while (queue.Count > 0 && clock.Elapsed.TotalSeconds < 30)
         {
             var (zone, p) = queue.Dequeue(); zones.Enter(zone);
-            foreach (var l in ladders) foreach (var (e, o) in new[] { (l.path[0], l.path[l.path.Length - 1]), (l.path[l.path.Length - 1], l.path[0]) }) if (Vector3.Distance(p, e) < 1.5f && !seen.ContainsKey((zone, Key(o)))) { seen[(zone, Key(o))] = o; from[o] = p; queue.Enqueue((zone, o)); }
+            foreach (var l in ladders) foreach (var (e, o) in new[] { (l.transform.TransformPoint(l.path[0]), l.transform.TransformPoint(l.path[l.path.Length - 1])), (l.transform.TransformPoint(l.path[l.path.Length - 1]), l.transform.TransformPoint(l.path[0])) }) if (Vector3.Distance(p, e) < 1.5f && !seen.ContainsKey((zone, Key(o)))) { seen[(zone, Key(o))] = o; from[o] = p; queue.Enqueue((zone, o)); }
             for (int a = 0; a < 8; a++)
             {
                 b.enabled = false; b.transform.position = p; b.enabled = true;

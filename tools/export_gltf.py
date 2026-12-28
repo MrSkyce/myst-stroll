@@ -84,7 +84,13 @@ def door(t):
     while t:
         if t in DOOR: return DOOR[t]
         t = pid(tr[t]["m_Father"])
-def label(t, n): d = door(t); return n if d is None else "Door%d:%s" % (d, n)
+def under(t, name):
+    while t:
+        if go[pid(tr[t]["m_GameObject"])]["m_Name"] == name: return True
+        t = pid(tr[t]["m_Father"])
+    return False
+def turns(t): return under(t, "my_tower_towerrotation")  # the top of the tower, which turns as a whole
+def label(t, n): d = door(t); return "Door%d:%s" % (d, n) if d is not None else "Turning:" + n if turns(t) else n
 for t, i in DOOR.items(): c = door(pid(tr[t]["m_Father"])); door_list[i]["carrier"] = -1 if c is None else c  # the elevator's door moves with it
 json.dump(dict(doors=door_list), open(os.path.join(OUT, "doors.json"), "w"))
 
@@ -262,11 +268,6 @@ J["materials"].append(dict(name="_fallback", pbrMetallicRoughness=dict(baseColor
 DROP_ROOT = {"EndGame", "Reflection", "Sky Dome", "MechFogRing", "ImagerAreaLightBlocker", "SunshaftBoard", "Water4Example (Advanced)"}
 DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFiller$|^ConsolidatedSky$|^createmfwave$|^GearRipple|^wave_?b?\d+$|^ShipBurble$|^ShipBowRipples$", re.I)
 DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$|^BlueHologram|frash_boad$|atrus_avi_test|^MystImagerRm-noise_light$|^MystImagerRm-Material #(635|257|347)$", re.I)  # and the round room basin: its other states, all stacked in one place
-def under(t, name):
-    while t:
-        if go[pid(tr[t]["m_GameObject"])]["m_Name"] == name: return True
-        t = pid(tr[t]["m_Father"])
-    return False
 TWINS = re.compile(r"^(BigTreeFakeShadow|domeBlackUpdated|spacepoint02open|my_rocket_sphere_outside02|my_tower_controlpanel0[23]|moniter_on02)$")  # other states of an object already there
 def helper(t, name, r):
     if TWINS.search(name): return True
@@ -381,7 +382,7 @@ for o in lv.objects.values():
     if n == "CharacterController": print("PLAYER", {k: v for k, v in d.items() if k != "m_GameObject"}, M[:3, 3].round(2).tolist()); continue
     if not (ACT[t] and d["m_Enabled"]) or d["m_Type"] not in (0, 2) or under(t, "my_tower_hint"): continue
     c = d["m_Color"]; v = lambda a: [round(float(x), 4) for x in a]
-    L.append(dict(group=ROOT[t], door=-1 if door(t) is None else door(t), name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
+    L.append(dict(group=ROOT[t], turns=turns(t), door=-1 if door(t) is None else door(t), name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
 # Lamps shut inside solid scenery (the pier's pillar, the big tree's trunk): their light only shows through the walls. See LeakCheck.cs.
 # The lamps of the boiler under the tree leak a little too, but they light the boiler itself: kept.
 SHUT = [("lightobj10", (-13.7, -2.5, -14.6)), ("Point light", (10.0, -1.1, 14.2))]

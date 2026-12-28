@@ -108,7 +108,8 @@ def mesh(o):
 # Passages dug through scenery: the part of these objects inside the boxes (world, min + max) is removed.
 _stairs = [(x, -4.45 - (17.33 - x) * .743, -12.35, x + .5, -2.0 - (17.33 - x) * .743, -10.4) for x in np.arange(9.5, 17.5, .5)]
 _cabin = [(17.6, -4.7, 6.5, 18.9, -2.4, 7.4)]
-CUTS = {"collidefaces": _cabin, "InsideCollisionObject": _cabin, "cliffBlock": _stairs, "librarybody": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)], "LibraryBodyWork-BackWall": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)]}
+CUTS = {"collidefaces": _cabin, "InsideCollisionObject": _cabin, "cliffBlock": _stairs, "librarybody": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)], "LibraryBodyWork-BackWall": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)],
+        "towerlotat": [(-26.7, 12.65, -3.88, -25.5, 14.35, -3.68), (-29.9, 12.65, -4.44, -28.7, 14.35, -3.70)]}  # its two windows; the narrow one three times wider than inside, or it could not be seen from the island
 def cut(m, tris, boxes, M=None):
     """Clip triangles against each box, keeping what lies outside. Returns a new mesh dict and its triangles."""
     cols = [k for k in ("v", "n", "uv", "c") if m.get(k) is not None]; w = np.cumsum([0] + [m[k].shape[1] for k in cols])

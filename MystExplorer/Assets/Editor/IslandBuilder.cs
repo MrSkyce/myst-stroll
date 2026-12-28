@@ -191,6 +191,16 @@ public static class IslandBuilder
         tower.centre = new Vector3(-36.96f, 0, -4.23f);
         tower.outside = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "towerlotat");
         foreach (var t in turning.Append(tower.outside)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+        // The dark inside, seen through the windows: the walls only show from outside.
+        var dark = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        dark.name = "Tower inside";
+        UnityEngine.Object.DestroyImmediate(dark.GetComponent<Collider>());
+        dark.transform.position = new Vector3(tower.outside.position.x, 13.54f, tower.outside.position.z);
+        dark.transform.localScale = new Vector3(3.2f, 1.04f, 3.2f); // up to the roof
+        dark.transform.SetParent(tower.outside, true);
+        var shade = dark.GetComponent<MeshRenderer>();
+        shade.sharedMaterial = Plain("Assets/TowerInside.mat", new Color(.045f, .035f, .03f));
+        shade.shadowCastingMode = ShadowCastingMode.Off;
         var window = Quaternion.Euler(0, 84.75f, 0) * Vector3.forward; // where the narrow window looks at first
         var sights = new (string name, Vector3 at)[] { ("the ship", new Vector3(-4.6f, 0, 23.5f)), ("the log cabin", new Vector3(15.6f, 0, 7.2f)), ("the rocket", new Vector3(-27.7f, 0, -27.5f)), ("the great gears", new Vector3(-29.5f, 0, 17)) };
         tower.landmarks = sights.Select(s => s.name).ToArray();
@@ -483,6 +493,15 @@ public static class IslandBuilder
     {
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) AssetDatabase.CreateAsset(m = new Material(Shader.Find(shader)), path);
+        return m;
+    }
+
+    /// One colour, whatever the light.
+    static Material Plain(string path, Color color)
+    {
+        var m = Asset(path, "Unlit/Color");
+        m.color = color;
+        EditorUtility.SetDirty(m);
         return m;
     }
 

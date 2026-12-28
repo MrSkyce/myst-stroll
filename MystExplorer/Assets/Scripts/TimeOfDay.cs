@@ -11,6 +11,8 @@ public class TimeOfDay : MonoBehaviour
     public float duskAzimuth = 54.5f; // where the sun sets, in degrees
     public bool followClock = true;
     [Range(0, 24)] public float hour = 17.25f;
+    public Transform hourHand, minuteHand; // of the clock tower, both at twelve in the scene
+    public Vector3 clockFront; // the way its face looks
 
     /// The look for one height of the sun; the scene blends between the two closest.
     struct Look
@@ -35,6 +37,7 @@ public class TimeOfDay : MonoBehaviour
     Material skyMaterial, seaMaterial;
     Color[] seaDay;
     Color seaSkyDay;
+    Quaternion hourRest, minuteRest;
     float indoor, reflections;
     static TimeOfDay current;
     bool open;
@@ -50,6 +53,8 @@ public class TimeOfDay : MonoBehaviour
         seaDay = System.Array.ConvertAll(seaColors, n => seaMaterial.GetColor(n));
         seaSkyDay = seaMaterial.GetColor("_Sky");
         reflections = RenderSettings.reflectionIntensity;
+        hourRest = hourHand.rotation;
+        minuteRest = minuteHand.rotation;
         indoor = Indoor();
     }
 
@@ -77,6 +82,9 @@ public class TimeOfDay : MonoBehaviour
 
     public void Show(float hour, float indoor)
     {
+        hourHand.rotation = Quaternion.AngleAxis(hour * 30, clockFront) * hourRest;
+        minuteHand.rotation = Quaternion.AngleAxis(hour * 360, clockFront) * minuteRest;
+
         float length = sunset - sunrise, night = 24 - length, sinceSunset = Mathf.Repeat(hour - sunset, 24);
         bool isNight = sinceSunset < night;
         // The arc goes on below the horizon, at the pace of the night.

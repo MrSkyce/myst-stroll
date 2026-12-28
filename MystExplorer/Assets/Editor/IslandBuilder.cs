@@ -107,6 +107,9 @@ public static class IslandBuilder
 
         var time = caves.sun.gameObject.AddComponent<TimeOfDay>();
         time.sun = caves.sun; time.caves = caves; time.sea = sea.GetComponent<Renderer>();
+        Transform Hand(string name) => island.GetComponentsInChildren<Transform>(true).First(t => t.name == name);
+        time.hourHand = Hand("ClockHand-Hour"); time.minuteHand = Hand("ClockHand-Minute"); time.clockFront = time.hourHand.forward.x < 0 ? time.hourHand.forward : -time.hourHand.forward; // towards the shore, square to the face
+        foreach (var h in new[] { time.hourHand, time.minuteHand }) GameObjectUtility.SetStaticEditorFlags(h.gameObject, 0);
 
         Directory.CreateDirectory("Assets/Scenes");
         EditorSceneManager.SaveScene(scene, ScenePath);

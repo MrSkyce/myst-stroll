@@ -1,7 +1,7 @@
 using System.Linq;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-/// Tools for looking at places: LOOK file lines "name hour zone ex ey ez tx ty tz" ; "pose group value" ; "turn degrees" ; "ray x y z" ; "names x y z r".
+/// Tools for looking at places: LOOK file lines "name hour zone ex ey ez tx ty tz [fov]" ; "pose group value" ; "turn landmark" ; "ray x y z" ; "names x y z r".
 public static class Look
 {
     public static void Build() { IslandBuilder.Build(); Run(); }
@@ -15,7 +15,7 @@ public static class Look
         {
             var w = line.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries); if (w.Length < 2) continue; float F(int i) => float.Parse(w[i], inv); Vector3 V(int i) => new Vector3(F(i), F(i + 1), F(i + 2));
             if (w[0] == "pose") { foreach (var d in doors) if (d.group == w[1]) d.SetPose(F(2)); Physics.SyncTransforms(); continue; }
-            if (w[0] == "turn") { Object.FindFirstObjectByType<TurningTower>().SetAngle(F(1)); Physics.SyncTransforms(); continue; }
+            if (w[0] == "turn") { Object.FindFirstObjectByType<TurningTower>().Show(Object.FindFirstObjectByType<TurningTower>().aims[(int)F(1)]); Physics.SyncTransforms(); continue; }
             if (w[0] == "zone") { int q = (int)F(1); if (q >= 0 && z.zones[q].from >= 0) z.Enter(z.zones[q].from); z.Enter(q); foreach (var v in vis) v.Refresh(w.Length > 4 ? V(2) : Vector3.zero); Physics.SyncTransforms(); continue; }
             if (w[0] == "ray") { Debug.Log($"RAY {V(1):F2}: " + string.Join(" ", Physics.RaycastAll(V(1), Vector3.down, 40).OrderBy(h => h.distance).Take(8).Select(h => $"{h.point.y:F2}:{h.collider.name}"))); continue; }
             if (w[0] == "see") // everything visible along a line, from the visual meshes
@@ -27,7 +27,7 @@ public static class Look
             if (w[0] == "side") { Debug.Log($"SIDE {V(1):F2}: " + string.Join(" ", Enumerable.Range(0, 16).Select(i => { var q = Quaternion.Euler(0, i * 22.5f, 0) * Vector3.forward; return Physics.Raycast(V(1), q, out var h, 15) ? $"{i * 22.5f:F0}:{h.distance:F1}:{h.collider.name}" : $"{i * 22.5f:F0}:-"; }))); continue; }
             if (w[0] == "names") { foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => Vector3.Distance(r.bounds.center, V(1)) < F(4)).OrderBy(r => r.name).Take(60)) Debug.Log($"NAME {r.name} {r.bounds.center:F2} {r.bounds.size:F2} {(r.enabled && r.gameObject.activeInHierarchy ? "" : "off")}"); continue; }
             int zone = (int)F(2); Vector3 e = V(3), to = V(6); if (zone != z.Current) { if (zone >= 0 && z.zones[zone].from >= 0) z.Enter(z.zones[zone].from); z.Enter(zone); } foreach (var v in vis) v.Refresh(e);
-            time.Show(F(1), zone < 0 ? 0 : z.zones[zone].sunless ? 1 : .5f); cam.transform.SetPositionAndRotation(e, Quaternion.LookRotation(to - e)); var near = lamps.OrderBy(l => Vector3.Distance(e, l.transform.position) - l.range).Take(40).ToArray(); foreach (var l in lamps) l.enabled = near.Contains(l);
+            time.Show(F(1), zone < 0 ? 0 : z.zones[zone].sunless ? 1 : .5f); cam.fieldOfView = w.Length > 9 ? F(9) : 60; cam.transform.SetPositionAndRotation(e, Quaternion.LookRotation(to - e)); var near = lamps.OrderBy(l => Vector3.Distance(e, l.transform.position) - l.range).Take(40).ToArray(); foreach (var l in lamps) l.enabled = near.Contains(l);
             var rt = new RenderTexture(960, 540, 24); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt; var t = new Texture2D(960, 540, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); t.Apply(); System.IO.File.WriteAllBytes($"{dir}/v_{w[0]}.png", t.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null; Object.DestroyImmediate(rt); Object.DestroyImmediate(t);
         }
     }

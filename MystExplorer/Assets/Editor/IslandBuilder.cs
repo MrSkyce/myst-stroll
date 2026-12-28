@@ -201,11 +201,41 @@ public static class IslandBuilder
         var shade = dark.GetComponent<MeshRenderer>();
         shade.sharedMaterial = Plain("Assets/TowerInside.mat", new Color(.045f, .035f, .03f));
         shade.shadowCastingMode = ShadowCastingMode.Off;
-        var window = Quaternion.Euler(0, 84.75f, 0) * Vector3.forward; // where the narrow window looks at first
-        var sights = new (string name, Vector3 at)[] { ("the ship", new Vector3(-4.6f, 0, 23.5f)), ("the log cabin", new Vector3(15.6f, 0, 7.2f)), ("the rocket", new Vector3(-27.7f, 0, -27.5f)), ("the great gears", new Vector3(-29.5f, 0, 17)) };
-        tower.landmarks = sights.Select(s => s.name).ToArray();
-        tower.angles = sights.Select(s => Vector3.SignedAngle(window, s.at - tower.centre, Vector3.up)).ToArray();
-        Debug.Log($"Island: {turning.Count} parts turn with the tower: " + string.Join(", ", sights.Select((s, i) => $"{s.name} {tower.angles[i]:F0}")));
+        const float start = 84.75f; // where the narrow window looks at first, clockwise from north
+        Transform Library(string name) => island.GetComponentsInChildren<Transform>(true).First(t => t.name == name);
+        Vector3 Middle(string name) => Library(name).GetComponent<Renderer>().bounds.center;
+        var map = Library("my_library_map").GetComponent<Renderer>().bounds;
+        tower.mapEast = new Vector3(map.size.x, 0, map.size.z).normalized;
+        tower.mapFront = new Vector3(-tower.mapEast.z, 0, tower.mapEast.x);
+        var spot = Middle("my_library_map_circle");
+        tower.mapCentre = spot + tower.mapFront * .012f;
+        const float margin = .02f;
+        float west = Vector3.Dot(map.min - spot, tower.mapEast), east = Vector3.Dot(map.max - spot, tower.mapEast);
+        tower.mapArea = Rect.MinMaxRect(west + margin, map.min.y - spot.y + margin, east - margin, map.max.y - spot.y - margin);
+        // The map has a faint line for each landmark: the red one comes over it.
+        float Drawn(string name)
+        {
+            var d = Middle(name) - spot;
+            return Mathf.Atan2(Vector3.Dot(d, tower.mapEast), -d.y) * Mathf.Rad2Deg;
+        }
+        float Turn(Vector3 eye, Vector3 at) => Mathf.DeltaAngle(start, Mathf.Atan2(at.x - eye.x, at.z - eye.z) * Mathf.Rad2Deg);
+        TurningTower.Aim Aim(string name, float x, float z, string drawn) => new TurningTower.Aim { landmark = name, inside = Turn(tower.centre, new Vector3(x, 0, z)), outside = Turn(tower.outside.position, new Vector3(x, 0, z)), onMap = Drawn(drawn) };
+        tower.aims = new[]
+        {
+            Aim("the ship", -4.6f, 23.5f, "my_library_maphandle02"), Aim("the log cabin", 15.6f, 7.2f, "my_library_maphandle03"),
+            Aim("the rocket", -27.7f, -27.5f, "my_library_maphandle04"), Aim("the great gears", -29.5f, 17, "my_library_maphandle01"),
+        };
+        tower.now = new TurningTower.Aim { onMap = start };
+        var line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        line.name = "Tower direction";
+        UnityEngine.Object.DestroyImmediate(line.GetComponent<Collider>());
+        var paint = line.GetComponent<MeshRenderer>();
+        paint.sharedMaterial = Plain("Assets/MapLine.mat", new Color(.85f, .05f, .03f));
+        paint.shadowCastingMode = ShadowCastingMode.Off;
+        tower.line = line.transform;
+        tower.DrawLine(start);
+        line.transform.SetParent(Library("my_library_map").parent, true);
+        Debug.Log($"Island: {turning.Count} parts turn with the tower: " + string.Join(", ", tower.aims.Select(a => $"{a.landmark} {a.inside:F0}/{a.outside:F0}/{a.onMap:F0}")));
     }
 
     /// The sunken ship: raised from the dock, or from its model in the garden's pool.

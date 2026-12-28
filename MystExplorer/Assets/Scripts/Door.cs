@@ -54,13 +54,6 @@ public class Door : Usable
     public static bool Carries(Transform part) => All.Exists(d => d.Moves(part) || System.Array.Exists(d.footing, c => c.transform == part));
     bool Moves(Transform part) => System.Array.IndexOf(parts, part) >= 0 || System.Array.Exists(carried, d => d.Moves(part));
 
-    /// Turns the whole of it, wherever it is on its way.
-    public void Turn(Vector3 centre, Quaternion turn)
-    {
-        carrierFrom = carrierTo = centre; carrierTurn = turn;
-        SetPose(t);
-    }
-
     public void SetPose(float value)
     {
         if (positions == null)

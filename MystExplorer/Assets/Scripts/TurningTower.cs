@@ -12,10 +12,9 @@ public class TurningTower : Usable
         public float onMap; // clockwise from north
     }
 
-    public Transform[] parts; // the room at the top and the elevator's shaft
+    public Transform[] parts; // the room at the top; the elevator's column inside it stays
     public Vector3 centre;
     public Transform outside; // the same tower as seen from the island
-    public Door cabin; // the elevator
     public Aim[] aims;
     public Aim now; // where it stands
     public float speed = 30; // over before one can run there
@@ -63,7 +62,6 @@ public class TurningTower : Usable
         for (int i = 0; i < parts.Length; i++)
             parts[i].SetPositionAndRotation(centre + turn * (positions[i] - centre), turn * rotations[i]);
         outside.rotation = Quaternion.AngleAxis(aim.outside, Vector3.up) * outsideRest;
-        cabin.Turn(centre, turn);
         DrawLine(aim.onMap);
     }
 

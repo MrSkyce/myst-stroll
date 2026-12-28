@@ -89,9 +89,22 @@ def under(t, name):
         if go[pid(tr[t]["m_GameObject"])]["m_Name"] == name: return True
         t = pid(tr[t]["m_Father"])
     return False
-def turns(t): return under(t, "my_tower_towerrotation")  # the top of the tower, which turns as a whole
-SHAFT = ("my_tower_elevbasic01", "my_tower_elevbasic02", "mt_tr_slope01")  # the foot of the elevator, which has to turn along; its lamps stay
-def label(t, n): d = door(t); return "Door%d:%s" % (d, n) if d is not None else "Turning:" + n if turns(t) or any(under(t, s) for s in SHAFT) else n
+# The top of the tower turns around the elevator's column, which stays: its posts, plinth, cap and steps, some of them in one mesh with the room.
+COLUMN = ("step-upper", "step-upper-1", "my_tower_elev_cover"); SPLIT = ("my_tower_borderobj02", "my_tower_rote_upper", "UpperRoomBlocker"); AXIS = np.array([-36.96, -4.23])
+def turns(t): return under(t, "my_tower_towerrotation") and door(t) is None and go[pid(tr[t]["m_GameObject"])]["m_Name"] not in COLUMN
+def column(name, m, tris, M=None):
+    """Which triangles of a mesh of the room belong to the column: its pieces close to the axis."""
+    p = np.asarray(m["v"], float); p = p if M is None else p @ M[:3, :3].T + M[:3, 3]
+    q = p[np.asarray(tris)]; far = np.hypot(q[..., 0] - AXIS[0], q[..., 2] - AXIS[1]).max(1)
+    if name == "UpperRoomBlocker": return (far < 3.65) | (q[..., 1].max(1) < 18.2)  # one piece: column, plinth and the flat floor, which must have no gap at any angle
+    ids = np.unique((q.reshape(-1, 3) / .004).round().astype(int), axis=0, return_inverse=True)[1].reshape(-1, 3); up = list(range(ids.max() + 1))
+    def top(a):
+        while up[a] != a: up[a] = up[up[a]]; a = up[a]
+        return a
+    for a, b, c in ids: up[top(a)] = top(b); up[top(b)] = top(c)
+    piece = np.array([top(a) for a in ids[:, 0]]); reach = {u: far[piece == u].max() for u in set(piece.tolist())}
+    return np.array([reach[u] < 3.25 for u in piece.tolist()])
+def label(t, n, fixed=False): d = door(t); return "Door%d:%s" % (d, n) if d is not None else "Turning:" + n if turns(t) and not fixed else n
 for t, i in DOOR.items(): c = door(pid(tr[t]["m_Father"])); door_list[i]["carrier"] = -1 if c is None else c  # the elevator's door moves with it
 json.dump(dict(doors=door_list), open(os.path.join(OUT, "doors.json"), "w"))
 
@@ -291,22 +304,24 @@ for _, r in by["MeshRenderer"]:
     mats = [material(p) for p in r["m_Materials"]]
     if not mats or all(x is None for x in mats): skipped["no material"] += 1; continue
     place = ([0, 0, 0], [0, 0, 0, 1], [1, 1, 1]) if batched else trs(WM[t]); xf = WM[t] if place is None else None
-    k = (key(o), tuple(subs), tuple(x[0] if x else 0 for x in mats)) if xf is None and go[g]["m_Name"] not in CUTS else None
-    if k is None or k not in shared:
-        ps = []
-        for i, si in enumerate(subs):
-            mt = mats[min(i, len(mats) - 1)]
-            if si >= len(m["t"]) or not len(m["t"][si]) or mt is None: continue
-            mm, tt = (m, m["t"][si]) if go[g]["m_Name"] not in CUTS else cut(m, m["t"][si], CUTS[go[g]["m_Name"]], None if batched else WM[t])
-            if not len(tt): continue
-            p = V.prim(mm, tt, mt[0], mt[1], xf)
-            if p: ps.append(p)
-        if not ps: skipped["empty"] += 1; continue
-        J["meshes"].append(dict(name=go[g]["m_Name"], primitives=ps)); mi = len(J["meshes"]) - 1
-        if k: shared[k] = mi
-    else: mi = shared[k]
-    tri += sum(J["accessors"][p["indices"]]["count"] // 3 for p in J["meshes"][mi]["primitives"])
-    V.node(ROOT[t], label(t, go[g]["m_Name"]), mi, None if batched else place)
+    for fixed in (False, True) if go[g]["m_Name"] in SPLIT else (None,):
+        k = (key(o), tuple(subs), tuple(x[0] if x else 0 for x in mats), fixed) if xf is None and go[g]["m_Name"] not in CUTS else None
+        if k is None or k not in shared:
+            ps = []
+            for i, si in enumerate(subs):
+                mt = mats[min(i, len(mats) - 1)]
+                if si >= len(m["t"]) or not len(m["t"][si]) or mt is None: continue
+                mm, tt = (m, m["t"][si]) if go[g]["m_Name"] not in CUTS else cut(m, m["t"][si], CUTS[go[g]["m_Name"]], None if batched else WM[t])
+                if fixed is not None and len(tt): tt = np.asarray(tt)[column(go[g]["m_Name"], mm, tt, None if batched else WM[t]) == fixed]
+                if not len(tt): continue
+                p = V.prim(mm, tt, mt[0], mt[1], xf)
+                if p: ps.append(p)
+            if not ps: skipped["empty"] += 1; continue
+            J["meshes"].append(dict(name=go[g]["m_Name"], primitives=ps)); mi = len(J["meshes"]) - 1
+            if k: shared[k] = mi
+        else: mi = shared[k]
+        tri += sum(J["accessors"][p["indices"]]["count"] // 3 for p in J["meshes"][mi]["primitives"])
+        V.node(ROOT[t], label(t, go[g]["m_Name"], fixed), mi, None if batched else place)
 V.save(); log("triangles", tri, "skipped", dict(skipped))
 
 # ---- colliders (invisible, baked to world space)
@@ -321,8 +336,10 @@ for _, c in by["MeshCollider"]:
     if not ts: continue
     tt = np.concatenate(ts)
     if go[g]["m_Name"] in CUTS: m, tt = cut(m, tt, CUTS[go[g]["m_Name"]], WM[t])
-    p = C.prim(m, tt, xf=WM[t])
-    if p: C.j["meshes"].append(dict(name=go[g]["m_Name"], primitives=[p])); C.node(ROOT[t], label(t, go[g]["m_Name"]), len(C.j["meshes"]) - 1)
+    side = column(go[g]["m_Name"], m, tt, WM[t]) if go[g]["m_Name"] in SPLIT else None
+    for fixed in (None,) if side is None else (False, True):
+        p = C.prim(m, tt if side is None else np.asarray(tt)[side == fixed], xf=WM[t])
+        if p: C.j["meshes"].append(dict(name=go[g]["m_Name"], primitives=[p])); C.node(ROOT[t], label(t, go[g]["m_Name"], fixed), len(C.j["meshes"]) - 1)
 CUBE = np.array([[x, y, z] for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)])
 FACES = np.array([[0,1,3],[0,3,2],[4,6,7],[4,7,5],[0,4,5],[0,5,1],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]])
 FACES = np.array([f if np.dot(np.cross(CUBE[f[1]] - CUBE[f[0]], CUBE[f[2]] - CUBE[f[0]]), CUBE[f].mean(0)) > 0 else f[::-1] for f in FACES])

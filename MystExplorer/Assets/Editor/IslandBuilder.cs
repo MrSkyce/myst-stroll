@@ -85,7 +85,7 @@ public static class IslandBuilder
         PaintTerrain(island);
         CutFoliage(island);
         caves.sun = AddLights(doors, turning);
-        AddTurningTower(elevator, turning, island, solid);
+        AddTurningTower(turning, island, solid);
         SeparateRooms(island, caves.sun, doors);
         // Without the sun, the lamps set in the tower's floor light the room.
         foreach (var l in GameObject.Find("Lights").GetComponentsInChildren<Light>(true))
@@ -177,17 +177,16 @@ public static class IslandBuilder
         }).ToArray();
         var book = AddLadder("Ladder to the book", new Vector3(-33, 19.2f, -3.85f), new Vector3(-33, 24.2f, -3.85f), new Vector3(-31.2f, 24.2f, -3.7f));
         var key = AddLadder("Ladder to the key", new Vector3(-40.9f, 19.2f, -4.55f), new Vector3(-40.9f, 24.2f, -4.55f), new Vector3(-42.8f, 24.2f, -4.7f));
-        return new System.Collections.Generic.List<Transform> { e.calls[0], e.calls[1], book, key };
+        return new System.Collections.Generic.List<Transform> { book, key };
     }
 
     /// The map in the library turns the top of the tower towards a landmark of the island.
-    static void AddTurningTower(Door cabin, System.Collections.Generic.List<Transform> turning, GameObject island, GameObject solid)
+    static void AddTurningTower(System.Collections.Generic.List<Transform> turning, GameObject island, GameObject solid)
     {
         turning.AddRange(new[] { island, solid }.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("Turning:")));
         var tower = new GameObject("Map turning the tower").AddComponent<TurningTower>();
         tower.transform.position = new Vector3(-9, .5f, -7.6f);
         tower.parts = turning.ToArray();
-        tower.cabin = cabin;
         tower.centre = new Vector3(-36.96f, 0, -4.23f);
         tower.outside = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "towerlotat");
         foreach (var t in turning.Append(tower.outside)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);

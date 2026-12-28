@@ -101,8 +101,7 @@ def mesh(o):
 # Passages dug through scenery: the part of these objects inside the boxes (world, min + max) is removed.
 _stairs = [(x, -4.45 - (17.33 - x) * .743, -12.35, x + .5, -2.0 - (17.33 - x) * .743, -10.4) for x in np.arange(9.5, 17.5, .5)]
 _cabin = [(17.6, -4.7, 6.5, 18.9, -2.4, 7.4)]
-CUTS = {"collidefaces": _cabin, "InsideCollisionObject": _cabin, "cliffBlock": _stairs, "librarybody": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)], "LibraryBodyWork-BackWall": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)],
-        "my_tower_hint": [(-34, 20, -12, -25, 31, 6)]}  # the blank wall behind the tower's window: the game showed a picture there
+CUTS = {"collidefaces": _cabin, "InsideCollisionObject": _cabin, "cliffBlock": _stairs, "librarybody": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)], "LibraryBodyWork-BackWall": [(-20.4, -.42, -6.75, -15.2, 1.9, -5.05)]}
 def cut(m, tris, boxes, M=None):
     """Clip triangles against each box, keeping what lies outside. Returns a new mesh dict and its triangles."""
     cols = [k for k in ("v", "n", "uv", "c") if m.get(k) is not None]; w = np.cumsum([0] + [m[k].shape[1] for k in cols])
@@ -271,6 +270,7 @@ def under(t, name):
 TWINS = re.compile(r"^(BigTreeFakeShadow|domeBlackUpdated|spacepoint02open|my_rocket_sphere_outside02|my_tower_controlpanel0[23]|moniter_on02)$")  # other states of an object already there
 def helper(t, name, r):
     if TWINS.search(name): return True
+    if under(t, "my_tower_hint"): return True  # blank wall behind the tower's windows, where the game showed pictures and clues
     if under(t, "rimepillarmaster"): return True  # end-game pedestal, parked through the library porch
     if ROOT[t] in DROP_ROOT or DROP_NAME.search(name): return True
     ms = [res(lv, p) for p in r["m_Materials"]]
@@ -313,7 +313,7 @@ for _, c in by["MeshCollider"]:
     # Colliders disabled at start are switched on per area by the game: keep them, except door and light blockers.
     if not ACT[t] or c["m_IsTrigger"] or o is None or mesh(o)["v"] is None: continue
     if re.search("blocker" if door(t) is not None else "blocker|door", go[g]["m_Name"], re.I) and (door(t) is not None or not c["m_Enabled"]): continue
-    if under(t, "rimepillarmaster") or go[g]["m_Name"].startswith("secretwall"): continue  # lid over the generator stairs, off at start
+    if under(t, "my_tower_hint") or under(t, "rimepillarmaster") or go[g]["m_Name"].startswith("secretwall"): continue  # lid over the generator stairs, off at start
     m = mesh(o); ts = [x for x in m["t"] if len(x)]
     if not ts: continue
     tt = np.concatenate(ts)
@@ -326,7 +326,7 @@ FACES = np.array([f if np.dot(np.cross(CUBE[f[1]] - CUBE[f[0]], CUBE[f[2]] - CUB
 boxes = 0
 for _, c in by["BoxCollider"]:
     g = pid(c["m_GameObject"]); t = g2t[g]; nme = go[g]["m_Name"]
-    if under(t, "rimepillarmaster"): continue
+    if under(t, "my_tower_hint") or under(t, "rimepillarmaster"): continue
     if not (ACT[t] and c["m_Enabled"]) or c["m_IsTrigger"] or re.search("blocker" if door(t) is not None else "blocker|door", nme, re.I): continue
     v = CUBE * [abs(c["m_Size"][k]) for k in "xyz"] + [c["m_Center"][k] for k in "xyz"]
     p = C.prim(dict(v=v.astype(np.float32), n=None, uv=None, c=None), FACES, xf=WM[t])
@@ -379,7 +379,7 @@ for o in lv.objects.values():
     if n not in ("Light", "CharacterController"): continue
     d = o.read_typetree(); t = g2t[pid(d["m_GameObject"])]; M = WM[t]
     if n == "CharacterController": print("PLAYER", {k: v for k, v in d.items() if k != "m_GameObject"}, M[:3, 3].round(2).tolist()); continue
-    if not (ACT[t] and d["m_Enabled"]) or d["m_Type"] not in (0, 2): continue
+    if not (ACT[t] and d["m_Enabled"]) or d["m_Type"] not in (0, 2) or under(t, "my_tower_hint"): continue
     c = d["m_Color"]; v = lambda a: [round(float(x), 4) for x in a]
     L.append(dict(group=ROOT[t], door=-1 if door(t) is None else door(t), name=go[pid(d["m_GameObject"])]["m_Name"], type=d["m_Type"], position=v(M[:3, 3]), forward=v(M[:3, 2]), color=[c["r"], c["g"], c["b"]], intensity=d["m_Intensity"], range=d["m_Range"], spotAngle=d["m_SpotAngle"]))
 # Lamps shut inside solid scenery (the pier's pillar, the big tree's trunk): their light only shows through the walls. See LeakCheck.cs.

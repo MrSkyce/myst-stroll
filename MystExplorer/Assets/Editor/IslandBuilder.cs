@@ -177,8 +177,7 @@ public static class IslandBuilder
         foreach (var at in new[] { new Vector3(-6.6f, -4.4f, 19.2f), new Vector3(5, -.3f, -3.8f) }) AddHandle("ship-lift", at, "raise the ship", "sink the ship");
     }
 
-    /// The game only showed the generator hall through the control room's window: close its open end with rock around that window,
-    /// and set a ladder below it.
+    /// The generator hall is only seen through the control room's window: close its open end with rock around that window, and glaze it.
     static void AddGeneratorHall(GameObject island)
     {
         var parts = island.GetComponentsInChildren<Renderer>(true);
@@ -195,7 +194,7 @@ public static class IslandBuilder
         foreach (var v in vs)
             foreach (var u in us)
             {
-                // Flat around the window and behind the ladder.
+                // Flat around the window.
                 float aside = Mathf.Max(Mathf.Abs(u - width / 2) - width / 2, 0), above = Mathf.Max(v - lintel, 0);
                 float bump = Mathf.PerlinNoise(u * .35f + 40, v * .35f + 40) * 1.6f * Mathf.Clamp01(Mathf.Max(aside, above) / 2);
                 points.Add(a + along * u + Vector3.up * v + outward * (.06f + bump));
@@ -221,25 +220,38 @@ public static class IslandBuilder
         wall.GetComponent<MeshRenderer>().sharedMaterial = parts.First(p => p.name == "tunnel01").sharedMaterial;
         wall.transform.SetParent(hall, true);
 
-        var metal = parts.First(p => p.name == "over_pype01").sharedMaterial;
-        var foot = a + along * (width / 2) + outward * .3f + Vector3.up * ground;
-        var facing = Quaternion.LookRotation(outward);
-        void Bar(Vector3 at, Vector3 size)
+        // The opening's edges, from the rock back to the window's frame: one saw between the two.
+        var rim = new System.Collections.Generic.List<Vector3>();
+        var rimFaces = new System.Collections.Generic.List<int>();
+        Vector3 At(float u, float v, float depth) => a + along * u + Vector3.up * v + outward * depth;
+        const float over = .03f; // how far it covers the frame, whose edges are uneven
+        var corners = new[] { (0f, sill), (width, sill), (width, lintel), (0f, lintel) };
+        var inner = new[] { (over, sill + over), (width - over, sill + over), (width - over, lintel - over), (over, lintel - over) };
+        for (int i = 0; i < 4; i++)
         {
-            var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            bar.name = "Generator ladder";
-            UnityEngine.Object.DestroyImmediate(bar.GetComponent<Collider>()); // one would stumble over it
-            bar.transform.SetPositionAndRotation(at, facing);
-            bar.transform.localScale = size;
-            bar.GetComponent<Renderer>().sharedMaterial = metal;
-            bar.transform.SetParent(hall, true);
+            int j = (i + 1) % 4;
+            void Quad(Vector3 p, Vector3 q, Vector3 r, Vector3 s)
+            {
+                int k = rim.Count;
+                rim.AddRange(new[] { p, q, r, s, p, q, r, s }); // both sides
+                rimFaces.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 6, k + 5, k + 4, k + 7, k + 6 });
+            }
+            Quad(At(corners[i].Item1, corners[i].Item2, .06f), At(corners[j].Item1, corners[j].Item2, .06f), At(inner[j].Item1, inner[j].Item2, .06f), At(inner[i].Item1, inner[i].Item2, .06f));
+            Quad(At(inner[i].Item1, inner[i].Item2, .06f), At(inner[j].Item1, inner[j].Item2, .06f), At(inner[j].Item1, inner[j].Item2, -.04f), At(inner[i].Item1, inner[i].Item2, -.04f));
         }
-        float height = sill - .1f - ground;
-        foreach (float side in new[] { -.27f, .27f }) Bar(foot + along * side + Vector3.up * height / 2, new Vector3(.05f, height, .07f));
-        for (float h = .3f; h < height; h += .3f) Bar(foot + Vector3.up * h, new Vector3(.54f, .035f, .035f));
+        var edge = new Mesh { name = "Generator window edge" };
+        edge.SetVertices(rim);
+        edge.SetTriangles(rimFaces, 0);
+        edge.RecalculateNormals();
+        var border = new GameObject("Generator window edge", typeof(MeshFilter), typeof(MeshRenderer));
+        border.GetComponent<MeshFilter>().sharedMesh = edge;
+        border.GetComponent<MeshRenderer>().sharedMaterial = parts.First(p => p.name == "over_pype01").sharedMaterial;
+        border.transform.SetParent(hall, true);
 
-        float hang = -12.45f - ground; // eyes at the middle of the window
-        AddLadder("Ladder to the control room", foot + outward * 1.1f + Vector3.up * 1, foot + outward * .5f + Vector3.up * 1.2f, foot + outward * .5f + Vector3.up * hang, foot - outward * 1.7f + Vector3.up * (hang + .15f));
+        // The game's own pane is all but invisible.
+        var pane = parts.First(p => p.name == "glass" && p.sharedMaterial.name == "MystGenControlRm-glass");
+        pane.sharedMaterial = Asset("Assets/Glass.mat", "Explorer/Glass");
+        pane.gameObject.AddComponent<MeshCollider>().sharedMesh = pane.GetComponent<MeshFilter>().sharedMesh;
     }
 
     /// The clock tower: its bridge of gears rises out of the water, at the red button on the shore.

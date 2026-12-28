@@ -259,9 +259,9 @@ def material(p):
 J["materials"].append(dict(name="_fallback", pbrMetallicRoughness=dict(baseColorFactor=[.5, .5, .5, 1], metallicFactor=0.0, roughnessFactor=1.0)))
 
 # ---- visible geometry
-# Engine-only helpers: light blockers, reflection duplicates, LOD stand-ins, sky/water effects that need the game's own shaders.
+# Engine-only helpers: light blockers, passing ripples and swirls, reflection duplicates, LOD stand-ins, sky/water effects that need the game's own shaders.
 DROP_ROOT = {"EndGame", "Reflection", "Sky Dome", "MechFogRing", "ImagerAreaLightBlocker", "SunshaftBoard", "Water4Example (Advanced)"}
-DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFiller$|^ConsolidatedSky$|^createmfwave$", re.I)
+DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFiller$|^ConsolidatedSky$|^createmfwave$|^GearRipple|^wave_?b?\d+$|^ShipBurble$|^ShipBowRipples$", re.I)
 DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$|^BlueHologram|frash_boad$|atrus_avi_test|^MystImagerRm-noise_light$|^MystImagerRm-Material #(635|257|347)$", re.I)  # and the round room basin: its other states, all stacked in one place
 def under(t, name):
     while t:

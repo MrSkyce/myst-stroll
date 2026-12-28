@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Clarity: 0.9
-    - _FoamDepth: 0.45
+    - _FoamDepth: 0.14
     - _Waves: 0.55
     m_Colors:
     - _Deep: {r: 0.09999997, g: 0.11999995, b: 0.11999995, a: 1}

@@ -58,7 +58,7 @@ public static class IslandBuilder
         AddElevator(doors.First(d => d.group == "elevator"));
         AddGeneratorHall(island);
         AddClock(doors.First(d => d.group == "clock-bridge"), solid);
-        AddShip(doors.Where(d => d.group == "ship-lift").ToArray(), island, solid);
+        AddShip(doors.Where(d => d.group == "ship-lift").ToArray(), solid);
         var sea = AddSea();
         // The generator tunnel and the stairs below the dock occupy the same place.
         GameObject[] Named(params string[] names) => island.GetComponentsInChildren<Transform>(true).Concat(solid.GetComponentsInChildren<Transform>(true)).Where(t => names.Any(n => t.name == n || t.name.StartsWith(n + "_"))).Select(t => t.gameObject).ToArray();
@@ -168,14 +168,9 @@ public static class IslandBuilder
     }
 
     /// The sunken ship: raised from the dock, or from its model in the garden's pool.
-    static void AddShip(Door[] ship, GameObject island, GameObject solid)
+    static void AddShip(Door[] ship, GameObject solid)
     {
-        // The water it stirs, which would also flood the cabin.
-        var swirl = new[] { island, solid }.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "ShipBurble").ToArray();
-        foreach (var c in Solids(solid, "ShipBowRipples")) UnityEngine.Object.DestroyImmediate(c); // one could walk on them
-        foreach (var c in swirl.Select(t => t.GetComponent<Collider>()).Where(c => c != null)) UnityEngine.Object.DestroyImmediate(c);
-        ship[0].whileMoving = swirl.Where(t => t.GetComponent<Renderer>() != null && t.root == island.transform).Select(t => t.gameObject).ToArray();
-        foreach (var g in ship[0].whileMoving) g.SetActive(false);
+        foreach (var c in Solids(solid, "ShipBowRipples", "ShipBurble")) UnityEngine.Object.DestroyImmediate(c); // one could walk on them
         ship[0].barriers = Solids(solid, "colli_to_ship");
         ship[0].footing = Solids(solid, "collishipbridge");
         foreach (var c in ship[0].footing) c.enabled = false;

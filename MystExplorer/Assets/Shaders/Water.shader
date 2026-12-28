@@ -8,7 +8,7 @@ Shader "Explorer/Water"
         _Sky ("Sky reflection", Color) = (.66,.58,.52,1)
         _Foam ("Foam", Color) = (.85,.80,.74,1)
         _Clarity ("Clear depth (m)", Float) = 0.9
-        _FoamDepth ("Foam depth (m)", Float) = .45
+        _FoamDepth ("Foam depth (m)", Float) = .14
         _Waves ("Wave strength", Float) = .55
         _Hole ("No water below the island (x0 z0 x1 z1)", Vector) = (-3,-15.5,16,0)
     }
@@ -60,8 +60,10 @@ Shader "Explorer/Water"
                 c *= .75 + .35 * saturate(dot(n, sun));
                 c += _LightColor0.rgb * pow(saturate(dot(n, normalize(sun + view))), 220) * .7;
                 float edge = 1 - saturate(depth / _FoamDepth);
-                float foam = smoothstep(.35, .8, edge * .75 + fbm(p * 2.2 + _Time.y * .12) * .55 + sin(_Time.y * .8 + h * 6) * .06) * step(.001, edge);
-                c = lerp(c, _Foam.rgb, foam * .8);
+                // A thin, broken lace: a solid band would look like white paint on ropes and rocks.
+                float lace = smoothstep(.38, .72, fbm(p * 5 + _Time.y * .15) + sin(_Time.y * .8 + h * 6) * .05);
+                float foam = edge * edge * lace * .55;
+                c = lerp(c, _Foam.rgb, foam);
                 float4 o = float4(c, saturate(max(1 - clear * .75, max(foam, fres))));
                 UNITY_APPLY_FOG(i.fogCoord, o);
                 return o;

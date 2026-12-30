@@ -33,13 +33,17 @@ When the scene is older than its builder or the extracted files, **Play** offers
 | F | fly through walls |
 | H | time of day: follow the computer's clock, or pick an hour; in the standalone app, also how finely it draws |
 | R | return to the start |
-| Esc | release the mouse |
+| Esc | release the mouse; in the standalone app, also shows the *Quit* button |
 
 ## Standalone app
 
-In Unity, *Island > Build Linux App* writes `build/MystExplorer.x86_64`, which runs full screen without Unity. It contains the game's files: keep it to yourself (`build/` is ignored by Git).
+In Unity, *Island > Build Linux App* writes `build/MystExplorer.x86_64`, which runs full screen without Unity; to leave, press Esc, then click *Quit*. It contains the game's files: keep it to yourself (`build/` is ignored by Git).
 
-It draws in 1440p at first, which is about twice as fast as 4K; the menu (H) offers other sizes and remembers the choice. It shows about 60 frames a second even on a faster screen, so that each stays up equally long and moving feels even. `-benchmark <folder>` measures the frame rate in fixed places at the screen's full size (or that of `-screen-width` and `-screen-height`), then with lighter settings (add `tour` to skip those), and writes `results.csv` and pictures in the folder.
+It draws in 1440p at first, which is about twice as fast as 4K. The menu (H) offers the sizes the screen can show (1080p, 1440p, 4K) and remembers the choice. Under Wayland with a scaled desktop, an app without access to X11 is told a smaller screen, and the menu may then offer a single size: start it from a terminal opened in the current session.
+
+It shows about 60 frames a second even on a faster screen, so that each stays up equally long and moving feels even.
+
+`-benchmark <folder>` measures the frame rate in fixed places at the screen's full size (or that of `-screen-width` and `-screen-height`), then with lighter settings (add `tour` to skip those), and writes `results.csv` and pictures in the folder.
 
 ## Layout
 

@@ -6,7 +6,7 @@ public class Footsteps : MonoBehaviour
     const int Variants = 8;
     static readonly string[] Wood = { "floor0", "Floor_Arena", "portfloor", "FullDock", "woodhut", "WoodHut", "Door25:", "ship_", "ShipColl", "imagerstair", "CollideHallEnd", "yuka", "bed" };
     static readonly string[] Metal = { "my_tower_elev", "Door10:", "clockgear", "normalgear", "geargatehole", "gearinfloor", "spacebody", "ship", "Door13:", "Door15:", "Door17:", "Door18:", "Door2", "Turning:my_tower_balcony" };
-    static readonly string[] Tile = { "library", "Library", "RmBook", "planetbase", "clocktower" }; // and marble
+    static readonly string[] Tile = { "passage_floor", "my_tower_floor", "library", "Library", "planetbase", "clocktower" }; // and marble; "library": around it, not inside
     static readonly string[] Earth = { "base", "MystIslandDepthSkirt", "portfloorbank", "PortFloorBank", "gearHill", "mt_tr" };
 
     AudioSource source;
@@ -58,7 +58,7 @@ public class Footsteps : MonoBehaviour
     public static string Kind(string part, Vector3 at)
     {
         bool Any(string[] names) => System.Array.Exists(names, n => part.StartsWith(n));
-        if (part == "floor") return at.x < -20 ? "metal" : at.x < 0 ? "tile" : "wood"; // the rocket's, the library's and the cabin's
+        if (part == "floor") return at.x < -20 ? "metal" : "wood"; // the rocket's; the library's and the cabin's
         return Any(Earth) ? "earth" : Any(Tile) ? "tile" : Any(Wood) ? "wood" : Any(Metal) ? "metal" : "stone";
     }
 

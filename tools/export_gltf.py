@@ -281,7 +281,7 @@ J["materials"].append(dict(name="_fallback", pbrMetallicRoughness=dict(baseColor
 # ---- visible geometry
 # Engine-only helpers: light blockers, passing ripples and swirls, reflection duplicates, LOD stand-ins, sky/water effects that need the game's own shaders.
 DROP_ROOT = {"EndGame", "Reflection", "Sky Dome", "MechFogRing", "ImagerAreaLightBlocker", "SunshaftBoard", "Water4Example (Advanced)"}
-DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFiller$|^ConsolidatedSky$|^createmfwave$|^GearRipple|^wave_?b?\d+$|^ShipBurble$|^ShipBowRipples$|^drmcover_0[145]$", re.I)
+DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFiller$|^ConsolidatedSky$|^createmfwave$|^GearRipple|^wave_?b?\d+$|^ShipBurble$|^ShipBowRipples$|^drmcover_0[145]$|^fireplugwindow(large)?$", re.I)
 DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$|^BlueHologram|frash_boad$|atrus_avi_test|^MystImagerRm-noise_light$|^MystImagerRm-Material #(635|257|347)$|^MystIslandExterior-WaterRipplesDouble(OLD)?$", re.I)  # and the round room basin: its other states, all stacked in one place
 TWINS = re.compile(r"^(BigTreeFakeShadow|domeBlackUpdated|spacepoint02open|my_rocket_sphere_outside02|my_tower_controlpanel0[23]|moniter_on02)$")  # other states of an object already there
 def helper(t, name, r):
@@ -328,7 +328,7 @@ V.save(); log("triangles", tri, "skipped", dict(skipped))
 # ---- colliders (invisible, baked to world space)
 C = Gltf("colliders")
 NOT_SOLID = re.compile(r"^me_el01_beam|^LowerLights|^LightBeams-|vollight|^candlefire"  # light: the player walks through it
-                       r"|^drmcover_0[145]$|^InsideClocktowerCollider$", re.I)  # kept the player at the door of the clock tower
+                       r"|^drmcover_0[145]$|^fireplugwindow|^InsideClocktowerCollider$", re.I)  # kept the player at the door of the clock tower
 for _, c in by["MeshCollider"]:
     g = pid(c["m_GameObject"]); t = g2t[g]; o = res(lv, c["m_Mesh"])
     # Colliders disabled at start are switched on per area by the game: keep them, except door and light blockers.

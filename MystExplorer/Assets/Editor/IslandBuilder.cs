@@ -202,6 +202,10 @@ public static class IslandBuilder
         tower.centre = new Vector3(-36.96f, 0, -4.23f);
         tower.outside = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "towerlotat");
         foreach (var t in turning.Append(tower.outside)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+        // The room's beams and ceiling only meet the column at the angle they were made for.
+        var beams = island.GetComponentsInChildren<MeshRenderer>(true).First(r => r.name == "Turning:my_tower_borderobj02");
+        AddRing("Collar of the column", beams.transform.parent, tower.centre, 1.5f, 2.35f, 25.84f, 26.26f, beams.sharedMaterial);
+        AddRing("Dark above the ceiling", beams.transform.parent, tower.centre, 1.2f, 3.1f, 28.33f, 28.36f, Plain("Assets/TowerInside.mat", new Color(.045f, .035f, .03f)));
         // The dark inside, seen through the windows: the walls only show from outside.
         var dark = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         dark.name = "Tower inside";
@@ -247,6 +251,43 @@ public static class IslandBuilder
         tower.DrawLine(start);
         line.transform.SetParent(Library("my_library_map").parent, true);
         Debug.Log($"Island: {turning.Count} parts turn with the tower: " + string.Join(", ", tower.aims.Select(a => $"{a.landmark} {a.inside:F0}/{a.outside:F0}/{a.onMap:F0}")));
+    }
+
+    /// A flat ring around a vertical axis.
+    static void AddRing(string name, Transform parent, Vector3 centre, float inner, float outer, float low, float high, Material material)
+    {
+        const int sides = 48;
+        var points = new System.Collections.Generic.List<Vector3>();
+        var uv = new System.Collections.Generic.List<Vector2>();
+        var faces = new System.Collections.Generic.List<int>();
+        var outline = new[] { (inner, low), (outer, low), (outer, high), (inner, high) }; // each side has its own points, for sharp edges
+        for (int s = 0; s < 4; s++)
+        {
+            var (a, b) = (outline[s], outline[(s + 1) % 4]);
+            for (int i = 0; i <= sides; i++)
+            {
+                float angle = i * 2 * Mathf.PI / sides;
+                foreach (var (r, y) in new[] { a, b })
+                {
+                    points.Add(new Vector3(Mathf.Cos(angle) * r, y, Mathf.Sin(angle) * r));
+                    uv.Add(new Vector2(angle * outer, r + y));
+                }
+                if (i == sides) continue;
+                int k = points.Count - 2;
+                faces.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 });
+            }
+        }
+        var mesh = new Mesh { name = name };
+        mesh.SetVertices(points);
+        mesh.SetUVs(0, uv);
+        mesh.SetTriangles(faces, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateTangents();
+        var ring = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        ring.GetComponent<MeshFilter>().sharedMesh = mesh;
+        ring.GetComponent<MeshRenderer>().sharedMaterial = material;
+        ring.transform.position = new Vector3(centre.x, 0, centre.z);
+        ring.transform.SetParent(parent, true);
     }
 
     /// The sunken ship: raised from the dock, or from its model in the garden's pool.

@@ -1,7 +1,7 @@
 using System.Linq;
 using UnityEngine;
 
-/// How finely the standalone app draws: a very fine screen halves the frame rate for little to see. Picked in the menu (H), and remembered.
+/// How finely the standalone app draws: a very fine screen halves the frame rate for little to see. Picked in the menu, and remembered.
 public static class ScreenSize
 {
     const string Key = "ScreenHeight";

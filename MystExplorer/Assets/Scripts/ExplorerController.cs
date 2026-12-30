@@ -47,8 +47,7 @@ public class ExplorerController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape)) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
-        if (Input.GetMouseButtonDown(0) && !TimeOfDay.UnderPointer && !OverQuit) Cursor.lockState = CursorLockMode.Locked;
+        if (Input.GetMouseButtonDown(0) && !GameMenu.UnderPointer) Cursor.lockState = CursorLockMode.Locked;
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             transform.Rotate(0, Input.GetAxis("Mouse X") * mouseSensitivity, 0);
@@ -189,18 +188,12 @@ public class ExplorerController : MonoBehaviour
         body.enabled = true;
     }
 
-    static readonly Rect quit = new Rect(16, 44, 80, 26);
-
-    /// The pointer is over the app's Quit button: a click there must not capture the mouse first.
-    static bool OverQuit => !Application.isEditor && Cursor.lockState != CursorLockMode.Locked && quit.Contains(TimeOfDay.Pointer);
-
     void OnGUI()
     {
-        float scale = TimeOfDay.Scale;
-        TimeOfDay.BeginGUI();
+        float scale = GameMenu.Scale;
+        GameMenu.BeginGUI();
         if (target != null) GUI.Label(new Rect(Screen.width / scale / 2 - 60, Screen.height / scale * .7f, 400, 24), "E: " + target.Prompt);
-        if (!Application.isEditor && Cursor.lockState != CursorLockMode.Locked && GUI.Button(quit, "Quit")) Application.Quit();
         if (Time.timeSinceLevelLoad < 12)
-            GUI.Label(new Rect(16, 12, 1150, 24), "ZQSD/WASD: move   Shift: run   Space: jump   E: use   F: fly through walls   H: time of day   R: respawn   Esc: free mouse" + (Application.isEditor ? "" : ", quit"));
+            GUI.Label(new Rect(16, 12, 1150, 24), "WASD/ZQSD: move   Shift: run   Space: jump   E: use   F: fly through walls   R: respawn   Esc: menu");
     }
 }

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// Moves the sun with the computer's clock, or to the hour picked in the small menu at the top right (H),
+/// Moves the sun with the computer's clock, or to the hour picked in the menu,
 /// and tints the sky, haze, sea and ambient light to match. A faint moon takes over at night.
 public class TimeOfDay : MonoBehaviour
 {
@@ -39,15 +39,12 @@ public class TimeOfDay : MonoBehaviour
     Color seaSkyDay;
     Quaternion hourRest, minuteRest;
     float indoor, buried, reflections;
-    static TimeOfDay current;
-    bool open;
 
     void Start() { Prepare(); }
 
     /// Works on copies, so that playing never changes the project's materials.
     public void Prepare()
     {
-        current = this;
         RenderSettings.skybox = skyMaterial = new Material(RenderSettings.skybox);
         sea.sharedMaterial = seaMaterial = new Material(sea.sharedMaterial);
         seaDay = System.Array.ConvertAll(seaColors, n => seaMaterial.GetColor(n));
@@ -61,8 +58,6 @@ public class TimeOfDay : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.H)) Open(!open);
-        else if (open && Cursor.lockState == CursorLockMode.Locked) open = false; // the player clicked back into the game
         if (followClock) hour = (float)System.DateTime.Now.TimeOfDay.TotalHours;
         indoor = Mathf.MoveTowards(indoor, Indoor(), Time.deltaTime / 2);
         buried = Mathf.MoveTowards(buried, Buried(), Time.deltaTime / 2);
@@ -132,64 +127,5 @@ public class TimeOfDay : MonoBehaviour
         for (int k = 0; k < seaColors.Length; k++) seaMaterial.SetColor(seaColors[k], seaDay[k] * shade);
         // The sea mirrors the haze: same colour ratio to it as in the reference look.
         seaMaterial.SetColor("_Sky", new Color(seaSkyDay.r * horizon.r / day.horizon.r, seaSkyDay.g * horizon.g / day.horizon.g, seaSkyDay.b * horizon.b / day.horizon.b));
-    }
-
-    // ---- menu ----
-
-    public static float Scale => Mathf.Max(1, Screen.height / 900f);
-
-    /// The pointer, in the menu's units.
-    public static Vector2 Pointer => new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y) / Scale;
-
-    /// To call first in OnGUI: larger texts and buttons on a very fine screen, and the right pointer for them.
-    /// Unity misplaces it for buttons whenever the app draws less finely than the screen, so none could be clicked.
-    public static void BeginGUI()
-    {
-        GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
-        if (!Application.isEditor && Event.current.isMouse) Event.current.mousePosition = Pointer;
-    }
-
-    static Rect Panel(bool open) => new Rect(Screen.width / Scale - (open ? 236 : 66), 8, open ? 228 : 58, !open ? 24 : Application.isEditor ? 58 : 88);
-
-    /// True when the pointer is free and over the menu: a click there must not capture the mouse again.
-    public static bool UnderPointer
-    {
-        get
-        {
-            return current != null && Cursor.lockState != CursorLockMode.Locked && Panel(current.open).Contains(Pointer);
-        }
-    }
-
-    void Open(bool show)
-    {
-        open = show;
-        Cursor.lockState = show ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = show;
-    }
-
-    void OnGUI()
-    {
-        BeginGUI();
-        var r = Panel(open);
-        int minutes = Mathf.FloorToInt(hour * 60) % 1440;
-        string time = $"{minutes / 60:00}:{minutes % 60:00}";
-        if (!open)
-        {
-            GUI.color = new Color(1, 1, 1, .45f);
-            if (GUI.Button(r, time, GUI.skin.label) && Cursor.lockState != CursorLockMode.Locked) Open(true);
-            return;
-        }
-        GUI.color = new Color(1, 1, 1, .85f);
-        GUI.Box(r, GUIContent.none);
-        GUI.Label(new Rect(r.x + 10, r.y + 5, 50, 22), time);
-        followClock = GUI.Toggle(new Rect(r.x + 66, r.y + 5, 130, 22), followClock, " Computer time");
-        if (GUI.Button(new Rect(r.xMax - 26, r.y + 5, 20, 20), "x")) { Open(false); return; }
-        float picked = GUI.HorizontalSlider(new Rect(r.x + 10, r.y + 36, r.width - 20, 16), hour, 0, 24);
-        if (Mathf.Abs(picked - hour) > .001f) { hour = picked; followClock = false; }
-        if (Application.isEditor) return;
-        var row = new Rect(r.x + 10, r.y + 58, r.width - 20, 22);
-        if (ScreenSize.Choices.Length == 1) { GUI.Label(row, ScreenSize.Names[0] + ": the screen's only size"); return; }
-        int size = GUI.Toolbar(row, ScreenSize.Chosen, ScreenSize.Names);
-        if (size != ScreenSize.Chosen) ScreenSize.Choose(size);
     }
 }

@@ -90,23 +90,25 @@ def cave():
 
 
 # What answers under the foot: many short, unrelated resonances, so that no note stands out.
-# lowest and highest pitch, how long they last (s), how much rustles, and up to which pitch
+# lowest and highest pitch, how long they last (s), how much rustles, and up to which pitch,
+# how long the heel presses (s): the shorter, the drier; and how much weaker the high pitches are
 GROUNDS = {
-    "wood": (85, 900, .026, .30, 2000),
-    "stone": (80, 700, .013, .26, 2800),
-    "metal": (110, 1700, .040, .22, 2400),
-    "earth": (50, 260, .016, .55, 2400),
+    "wood": (85, 900, .026, .30, 2000, .015, .35),
+    "stone": (90, 1500, .010, .22, 3400, .007, .25),
+    "metal": (110, 1700, .040, .22, 2400, .015, .35),
+    "earth": (50, 260, .016, .55, 2400, .015, .35),
+    "tile": (260, 6000, .007, .12, 7000, .0007, -.1),
 }
 
 
 def contact(ground, seconds, press):
     """One part of the sole landing: a soft push, of `press` seconds, into the ground."""
-    low, high, last, _, _ = GROUNDS[ground]
+    low, high, last, _, _, _, fall = GROUNDS[ground]
     n = int(seconds * RATE)
     t = np.arange(n) / RATE
     push = np.where(t < press, np.sin(np.pi * np.clip(t / press, 0, 1)) ** 2, 0) * (1 + .5 * noise(seconds, 60, 900))
     pitches = np.exp(rng.uniform(np.log(low), np.log(high), 40))
-    answer = ring(seconds, pitches, last * rng.uniform(.5, 1.3, 40) * (low / pitches) ** .35, rng.uniform(.3, 1, 40) * (low / pitches) ** .35)
+    answer = ring(seconds, pitches, last * rng.uniform(.5, 1.3, 40) * (low / pitches) ** .35, rng.uniform(.3, 1, 40) * (low / pitches) ** fall)
     s = np.fft.irfft(np.fft.rfft(push, 2 * n) * np.fft.rfft(answer, 2 * n), 2 * n)[:n]
     return s / np.abs(s).max()
 
@@ -116,10 +118,10 @@ def step(ground):
     length = .42
     n = int(length * RATE)
     t = np.arange(n) / RATE
-    _, _, _, rustle, top = GROUNDS[ground]
+    _, _, _, rustle, top, heel, _ = GROUNDS[ground]
     toes = rng.uniform(.085, .125)
-    s = contact(ground, length, rng.uniform(.012, .018))
-    late = contact(ground, length, rng.uniform(.018, .028)) * rng.uniform(.3, .5)
+    s = contact(ground, length, rng.uniform(.8, 1.2) * heel)
+    late = contact(ground, length, rng.uniform(1.2, 28 / 15) * heel) * rng.uniform(.3, .5)
     k = int(toes * RATE)
     s[k:] += late[:n - k]
     # The sole rubbing, in uneven grains, strongest while the foot rolls.
@@ -128,8 +130,8 @@ def step(ground):
     # A hint of the place around: the same, blurred and much weaker.
     tail = noise(length, 100, 1200) * np.exp(-t / .07) * np.clip(t / .01, 0, 1)
     blur = np.fft.irfft(np.fft.rfft(s, 2 * n) * np.fft.rfft(tail, 2 * n), 2 * n)[:n]
-    s += {"earth": .02}.get(ground, .07) * blur / np.abs(blur).max()
-    return ends(s, .004, .12)
+    s += {"earth": .02, "tile": .10}.get(ground, .07) * blur / np.abs(blur).max()
+    return ends(s, .001 if ground == "tile" else .004, .12)
 
 
 def creak():
@@ -175,7 +177,7 @@ for at, level in ((0, 1), (.055, .6)):
     click[int(at * RATE):int(at * RATE) + len(k)] += level * k
 save("click", ends(click), .6)
 rng = np.random.default_rng(11)  # apart, so that changing the steps changes nothing else
-for ground in ("wood", "stone", "metal", "earth"):
+for ground in GROUNDS:
     for i in range(8):
-        save(f"step_{ground}{i}", step(ground), .5)
+        save(f"step_{ground}{i}", step(ground), .4 if ground == "tile" else .5)  # what is bright sounds louder
 print(*(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(OUT.glob("*.wav"))), sep="\n")

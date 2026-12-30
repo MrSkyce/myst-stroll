@@ -127,7 +127,7 @@ public static class IslandBuilder
         foreach (var h in new[] { time.hourHand, time.minuteHand }) GameObjectUtility.SetStaticEditorFlags(h.gameObject, 0);
 
         AddDate(island, time);
-        AddChair(island);
+        AddPanel(AddChair(island), island, solid);
         AddPlanetarium(island, time);
 
         Directory.CreateDirectory("Assets/Scenes");
@@ -428,7 +428,7 @@ public static class IslandBuilder
     }
 
     /// The planetarium's chair, leaning back under the display.
-    static void AddChair(GameObject island)
+    static Seat AddChair(GameObject island)
     {
         var s = new GameObject("Planetarium chair").AddComponent<Seat>();
         s.shape = island.GetComponentsInChildren<MeshRenderer>(true).First(r => r.name == "chair" && r.transform.parent.name == "MystPlanetarium").bounds;
@@ -437,6 +437,25 @@ public static class IslandBuilder
         s.eyes = new Vector3(-12.05f, 1, 7.56f);
         s.heading = 180;
         s.pitch = -72;
+        return s;
+    }
+
+    /// The panel over the chair, which hides the best of the sky: hinged where its joint meets the arm, it tips up and over until it is seen edge on from the chair.
+    static void AddPanel(Seat seat, GameObject island, GameObject solid)
+    {
+        bool Belongs(Transform t) => t.parent != null && t.parent.name == "MystPlanetarium" && !t.name.StartsWith("panel_base") && !t.name.StartsWith("light_off")
+            && (t.name.StartsWith("panel") || t.name.StartsWith("mozi_") || t.name.StartsWith("apanel") || t.name == "moniter_off" || t.name.Contains("_slider") || t.name.EndsWith("_sw"));
+        var p = new GameObject("Planetarium panel").AddComponent<ChairPanel>();
+        p.seat = seat;
+        p.group = "planetarium-panel";
+        p.pivot = p.endPivot = p.transform.position = new Vector3(-12.64f, 1.475f, 7.615f);
+        p.endRotation = Quaternion.Euler(0, 0, 132);
+        p.seconds = 2;
+        p.face = new Bounds(new Vector3(-12.05f, 1.37f, 7.615f), new Vector3(.8f, .2f, .58f));
+        p.parts = new[] { island, solid }.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Where(Belongs)
+            .Concat(GameObject.Find("Lights").GetComponentsInChildren<Light>(true).Where(l => l.name == "panellight real" && Mathf.Abs(l.transform.position.y - 1.3f) < .05f && Vector3.Distance(l.transform.position, p.face.center) < 1).Select(l => l.transform)).ToArray();
+        foreach (var t in p.parts) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+        Debug.Log($"Island: planetarium panel, {p.parts.Length} parts, solid {p.parts.Count(t => t.GetComponent<Collider>() != null)}, lamps {p.parts.Count(t => t.GetComponent<Light>() != null)}");
     }
 
     /// The switch by the planetarium's door, with what it puts out, and the stars.

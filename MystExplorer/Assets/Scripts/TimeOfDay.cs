@@ -187,7 +187,9 @@ public class TimeOfDay : MonoBehaviour
         float picked = GUI.HorizontalSlider(new Rect(r.x + 10, r.y + 36, r.width - 20, 16), hour, 0, 24);
         if (Mathf.Abs(picked - hour) > .001f) { hour = picked; followClock = false; }
         if (Application.isEditor) return;
-        int size = GUI.Toolbar(new Rect(r.x + 10, r.y + 58, r.width - 20, 22), ScreenSize.Chosen, ScreenSize.Names);
+        var row = new Rect(r.x + 10, r.y + 58, r.width - 20, 22);
+        if (ScreenSize.Choices.Length == 1) { GUI.Label(row, ScreenSize.Names[0] + ": the screen's only size"); return; }
+        int size = GUI.Toolbar(row, ScreenSize.Chosen, ScreenSize.Names);
         if (size != ScreenSize.Chosen) ScreenSize.Choose(size);
     }
 }

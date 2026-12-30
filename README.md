@@ -32,7 +32,7 @@ When the scene is older than its builder or the extracted files, **Play** offers
 | E | use what is at hand: doors, elevator, ladders, the map in the library (turns the tower towards the ship, the log cabin, the rocket or the great gears; a red line shows where it faces), the sunken ship (from the dock or its model in the pool), the planetarium's lights (the blue switch by its door: stars come up on the dome, best seen from the chair), the bridge to the clock tower (red button on the shore), the planetarium's chair (E again, or walking, to get up) and, from it, the panel overhead (E while looking at it tips it out of the way of the sky, or back) |
 | F | fly through walls |
 | R | return to the start |
-| Esc | menu: follow the computer's clock or pick an hour; in the standalone app, also how finely it draws, and *Quit*. Esc again, or a click outside, goes back to the walk |
+| Esc | menu: follow the computer's clock or pick an hour, and how loud it is; in the standalone app, also how finely it draws, and *Quit*. Esc again, or a click outside, goes back to the walk |
 
 ## Standalone app
 
@@ -47,5 +47,6 @@ It shows about 60 frames a second even on a faster screen, so that each stays up
 ## Layout
 
 - `tools/export_gltf.py`: extraction to glTF (scenery, collisions, lights, doors)
+- `tools/make_sounds.py`: makes the sounds (sea, wind, steps, doors) from noise and sines; they are this project's own, not the game's, so they are in the repository
 - `tools/check_*.py`, `tools/*Check.cs`: checks (holes, invisible walls, routes, doorsteps). Copy the `.cs` files into `MystExplorer/Assets/Editor` while testing.
 - `MystExplorer/`: Unity project (scene builder, player, doors, zones, shaders)

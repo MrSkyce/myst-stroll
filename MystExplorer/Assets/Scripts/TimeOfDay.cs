@@ -136,7 +136,7 @@ public class TimeOfDay : MonoBehaviour
 
     // ---- menu ----
 
-    static float Scale => Mathf.Max(1, Screen.height / 900f);
+    public static float Scale => Mathf.Max(1, Screen.height / 900f);
     static Rect Panel(bool open) => new Rect(Screen.width / Scale - (open ? 236 : 66), 8, open ? 228 : 58, open ? 58 : 24);
 
     /// True when the pointer is free and over the menu: a click there must not capture the mouse again.

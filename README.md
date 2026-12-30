@@ -35,6 +35,12 @@ When the scene is older than its builder or the extracted files, **Play** offers
 | R | return to the start |
 | Esc | release the mouse |
 
+## Standalone app
+
+In Unity, *Island > Build Linux App* writes `build/MystExplorer.x86_64`, which runs full screen without Unity. It contains the game's files: keep it to yourself (`build/` is ignored by Git).
+
+On a very fine screen, `-screen-width 2560 -screen-height 1440` makes it much smoother. `-benchmark <folder>` measures the frame rate in fixed places, then with lighter settings (add `tour` to skip those), and writes `results.csv` and pictures in the folder.
+
 ## Layout
 
 - `tools/export_gltf.py`: extraction to glTF (scenery, collisions, lights, doors)

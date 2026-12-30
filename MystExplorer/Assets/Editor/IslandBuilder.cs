@@ -175,6 +175,18 @@ public static class IslandBuilder
             t.position = at;
             return t;
         }).ToArray();
+        // One could fall into the shaft from the step of a floor the cabin has left.
+        Collider Barrier(Transform floor)
+        {
+            var b = new GameObject("Shaft barrier").AddComponent<BoxCollider>();
+            b.transform.SetParent(e.transform);
+            b.transform.position = new Vector3(-35.78f, floor.position.y, -4.2f);
+            b.size = new Vector3(.04f, 3, 1.8f);
+            return b;
+        }
+        cabin.away = new[] { Barrier(e.calls[0]) };
+        cabin.away[0].enabled = false; // the cabin starts below
+        cabin.barriers = new[] { Barrier(e.calls[1]) };
         var book = AddLadder("Ladder to the book", new Vector3(-33, 19.2f, -3.85f), new Vector3(-33, 24.2f, -3.85f), new Vector3(-31.2f, 24.2f, -3.7f));
         var key = AddLadder("Ladder to the key", new Vector3(-40.9f, 19.2f, -4.55f), new Vector3(-40.9f, 24.2f, -4.55f), new Vector3(-42.8f, 24.2f, -4.7f));
         return new System.Collections.Generic.List<Transform> { book, key };

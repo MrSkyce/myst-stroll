@@ -15,6 +15,7 @@ public class Door : Usable
     public Bounds keepOpen; // opens by itself, and cannot be closed, while the player is in here
     public Door[] carried = new Door[0];
     public Collider[] barriers = new Collider[0], footing = new Collider[0]; // there until the end pose is reached; only there then
+    public Collider[] away = new Collider[0]; // there except in the start pose
 
     public static readonly List<Door> All = new List<Door>();
     Vector3[] positions;
@@ -64,6 +65,7 @@ public class Door : Usable
         t = value;
         foreach (var c in barriers) c.enabled = t < 1;
         foreach (var c in footing) c.enabled = t >= 1;
+        foreach (var c in away) c.enabled = t > 0;
         float s = Mathf.SmoothStep(0, 1, t);
         var turn = carrierTurn * Quaternion.Slerp(Quaternion.identity, endRotation, s);
         var at = carrierTo + carrierTurn * (Vector3.Lerp(pivot, endPivot, s) - carrierFrom);

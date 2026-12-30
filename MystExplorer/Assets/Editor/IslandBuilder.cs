@@ -450,6 +450,7 @@ public static class IslandBuilder
         p.dome = parts.First(r => r.name == "dome");
         p.middle = new Vector3(p.dome.bounds.center.x, 1.3f, p.dome.bounds.center.z);
         p.lights = UnityEngine.Object.FindFirstObjectByType<NearestLights>();
+        p.date = UnityEngine.Object.FindFirstObjectByType<DateDisplay>();
         p.lamps = p.lights.GetComponentsInChildren<Light>(true).Where(l => (l.cullingMask & room) != 0 && l.name != "offlightbuttonlight"
             && new Vector2(l.transform.position.x - p.middle.x, l.transform.position.z - p.middle.z).magnitude < p.radius && Mathf.Abs(l.transform.position.y - p.middle.y) < 3).ToArray();
         var glows = parts.Where(r => r.name.StartsWith("panelfouthlight") || r.name.StartsWith("7pole_light_lens"))
@@ -521,6 +522,7 @@ public static class IslandBuilder
         d.month = Part("kisetsu"); d.half = Part("am_pm");
         d.day = Parts("day", "day2"); d.year = Parts("year01", "year02", "year03", "year04");
         d.hour = Parts("hour01", "hour02"); d.minute = Parts("minute01", "minute02");
+        d.marks = Parts("piriod", "piriod02");
         d.months = "jan feb mar apr may jun jul aug sep oct nov dec".Split(' ').Select(Picture).ToArray();
         d.digits = Enumerable.Range(0, 10).Select(i => Picture("number" + i)).ToArray();
         d.halves = new[] { Picture("am"), Picture("pm") };

@@ -6,7 +6,9 @@ public class DateDisplay : MonoBehaviour
     public TimeOfDay time;
     public Renderer month, half; // half: AM or PM
     public Renderer[] day, year, hour, minute; // one per digit
+    public Renderer[] marks; // the dots between them
     public Texture2D[] months, digits, halves;
+    float glow = 1;
     int shown = -1;
 
     void Update()
@@ -16,6 +18,26 @@ public class DateDisplay : MonoBehaviour
         if (shown == minutes + today.DayOfYear * 1440) return;
         shown = minutes + today.DayOfYear * 1440;
         Show(today, minutes);
+    }
+
+    /// How brightly it shines, from 0 to 1.
+    public void Dim(float to)
+    {
+        glow = to;
+        foreach (var r in day) Shine(r);
+        foreach (var r in year) Shine(r);
+        foreach (var r in hour) Shine(r);
+        foreach (var r in minute) Shine(r);
+        foreach (var r in marks) Shine(r);
+        Shine(month); Shine(half);
+    }
+
+    void Shine(Renderer place)
+    {
+        var look = new MaterialPropertyBlock();
+        place.GetPropertyBlock(look);
+        look.SetColor("emissiveFactor", place.sharedMaterial.GetColor("emissiveFactor") * glow);
+        place.SetPropertyBlock(look);
     }
 
     public void Show(System.DateTime date, int minutes)
@@ -36,6 +58,7 @@ public class DateDisplay : MonoBehaviour
     static void Put(Renderer place, Texture2D picture)
     {
         var look = new MaterialPropertyBlock();
+        place.GetPropertyBlock(look); // keeps how brightly it shines
         look.SetTexture("baseColorTexture", picture);
         look.SetTexture("emissiveTexture", picture); // it glows
         place.SetPropertyBlock(look);

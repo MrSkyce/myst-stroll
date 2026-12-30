@@ -5,6 +5,7 @@ public class Planetarium : Usable
 {
     public TimeOfDay time;
     public NearestLights lights;
+    public DateDisplay date;
     public Light[] lamps;
     public MeshRenderer dome, stars;
     public Renderer[] glows, beams; // what shines in the lamps, and the light in the air below them
@@ -43,6 +44,7 @@ public class Planetarium : Usable
         time.shade = s * near; // the light from all around is the same everywhere: spare the island
         Tint(dome, 0, "baseColorFactor", new Color(1 - s, 1 - s, 1 - s), t);
         for (int i = 0; i < glows.Length; i++) Tint(glows[i], glowParts[i], "emissiveFactor", glows[i].sharedMaterials[glowParts[i]].GetColor("emissiveFactor") * (1 - s), t);
+        date.Dim(Mathf.Lerp(1, .3f, s)); // readable, without outshining the stars
         foreach (var b in beams) b.enabled = t < .5f;
         stars.enabled = t > 0;
         var look = new MaterialPropertyBlock();

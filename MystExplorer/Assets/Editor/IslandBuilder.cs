@@ -623,7 +623,7 @@ public static class IslandBuilder
     /// Lamps and the sun ignore walls. Each closed room gets a layer, and each lamp lights only the layers of the rooms it belongs to.
     static void SeparateRooms(GameObject island, Light sun, Door[] doors)
     {
-        const int cabin = 1 << 8, tower = 1 << 9, round = 1 << 10, generator = 1 << 11, library = 1 << 12, planetarium = 1 << 13, ship = 1 << 14, clock = 1 << 15, all = ~0;
+        const int cabin = 1 << 8, tower = 1 << 9, round = 1 << 10, generator = 1 << 11, library = 1 << 12, planetarium = 1 << 13, ship = 1 << 14, clock = 1 << 15, frontDoor = 1 << 16, all = ~0;
         var rooms = new (string group, int layer)[] { ("MystTower", 9), ("MystLibraryPassage", 9), ("MystImagerRm", 10), ("MystGenControlRm", 11), ("MystGeneratorRm", 11), ("MystGenPassageway", 11), ("MystLibrary", 12), ("MystFireplace", 12), ("MystPlanetarium", 13), ("MystShipCabin", 14), ("MystClocktower", 15) };
         var openings = new System.Collections.Generic.HashSet<Transform>(doors.Where(d => !d.remote && d.group != "elevator-door").SelectMany(d => d.parts));
         foreach (var (group, layer) in rooms)
@@ -634,12 +634,17 @@ public static class IslandBuilder
                 if (layer == 10 && (c.y > -6.5f || c.z > 6)) continue; // the entrance on the dock
                 r.gameObject.layer = layer;
             }
+        // Front doors get the sun and the lamps indoors; the library's bookcase is all indoors.
+        foreach (var d in doors.Where(d => d.group is "library" or "library-secret" or "planetarium"))
+            foreach (var p in d.parts) p.gameObject.layer = d.group == "library-secret" ? 12 : 16;
         sun.cullingMask = ~(cabin | tower | round | generator | library | planetarium | ship | clock);
         foreach (var (lamp, group) in lampGroups)
             lamp.cullingMask = group switch
             {
                 "MystTower" or "MystLibraryPassage" => tower | library,
-                "MystLibrary" or "MystFireplace" => all & ~(round | generator),
+                "MystLibrary" when lamp.name.StartsWith("outdoor") => all & ~(round | generator), // under the porch
+                "MystLibrary" or "MystFireplace" => library | frontDoor | tower, // not the marble outside
+                "MystPlanetarium" => planetarium | frontDoor,
                 "MystImagerRm" => lamp.transform.position.y < -6 ? round : all & ~(tower | generator),
                 "MystGenControlRm" or "MystGeneratorRm" => generator,
                 "MystGenPassageway" => all & ~(tower | round),

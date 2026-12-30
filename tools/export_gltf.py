@@ -90,7 +90,7 @@ def under(t, name):
         t = pid(tr[t]["m_Father"])
     return False
 # The top of the tower turns around the elevator's column, which stays: its posts, plinth, cap and steps, some of them in one mesh with the room.
-COLUMN = ("step-upper", "step-upper-1", "my_tower_elev_cover"); SPLIT = ("my_tower_borderobj02", "my_tower_rote_upper", "UpperRoomBlocker"); AXIS = np.array([-36.96, -4.23])
+COLUMN = ("step", "step-upper", "step-upper-1", "my_tower_elev_cover"); SPLIT = ("my_tower_borderobj02", "my_tower_rote_upper", "UpperRoomBlocker"); AXIS = np.array([-36.96, -4.23])
 def turns(t): return under(t, "my_tower_towerrotation") and door(t) is None and go[pid(tr[t]["m_GameObject"])]["m_Name"] not in COLUMN
 def column(name, m, tris, M=None):
     """Which triangles of a mesh of the room belong to the column: its pieces close to the axis."""

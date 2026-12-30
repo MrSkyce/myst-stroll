@@ -8,7 +8,7 @@ public static class SillCheck
     public static void Run()
     {
         EditorSceneManager.OpenScene("Assets/Scenes/Island.unity");
-        foreach (var d in Object.FindObjectsByType<Door>(FindObjectsSortMode.None)) if (d.group != "elevator") d.SetPose(1);
+        foreach (var d in Object.FindObjectsByType<Door>(FindObjectsSortMode.None)) if (d.group != "library" && d.group != "elevator") d.SetPose(1);
         var zones = Object.FindFirstObjectByType<UndergroundZones>(); zones.Apply(zones.hideOutside, new GameObject[0]); Physics.SyncTransforms();
         var b = Object.FindFirstObjectByType<CharacterController>(); var x = b.GetComponent<ExplorerController>(); var F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         typeof(ExplorerController).GetField("body", F).SetValue(x, b); var settle = typeof(ExplorerController).GetMethod("Settle", F); var lag = typeof(ExplorerController).GetField("lag", F);

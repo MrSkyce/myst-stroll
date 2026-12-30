@@ -204,17 +204,20 @@ public static class IslandBuilder
             d.opened = i.group == "library";
             d.parts = all.Where(t => t.name.StartsWith(i.prefix)).ToArray();
             foreach (var p in d.parts) GameObjectUtility.SetStaticEditorFlags(p.gameObject, 0);
-            if (i.group == "library") foreach (var p in d.parts.Where(p => p.GetComponent<Renderer>() != null)) Widen(p, 1.06f);
+            // Only what shows: the solid ones have their origin at the middle of the island, and widening would shift them.
+            var slabs = d.parts.Where(p => p.TryGetComponent<Renderer>(out var r) && r.enabled && p.GetComponent<Collider>() == null && !p.name.EndsWith("Emblem"));
+            if (i.group == "library") foreach (var p in slabs) Widen(p, Vector3.forward, 1.06f);
+            if (i.group == "planetarium") foreach (var p in slabs) { Widen(p, p.right, 1.035f); p.position += p.right * (Vector3.Dot(p.right, p.GetComponent<Renderer>().bounds.center - p.position) > 0 ? -.015f : .015f); } // it hangs by one side
             Debug.Log($"Island: door {i.prefix}{i.group} parts {d.parts.Length} solid {d.parts.Count(p => p.GetComponent<Collider>() != null)}");
         }
         for (int k = 0; k < doors.Length; k++) doors[k].carried = doors.Where((d, n) => infos[n].carrier == k).ToArray();
         return doors;
     }
 
-    /// The library's front door stops 2 cm short of its frame on both sides, and the inside shows there: makes it reach into the frame.
-    static void Widen(Transform door, float by)
+    /// Some doors stop 1 or 2 cm short of their frame, and what is behind shows there: makes them reach into it.
+    static void Widen(Transform door, Vector3 way, float by)
     {
-        var across = door.InverseTransformDirection(Vector3.forward);
+        var across = door.InverseTransformDirection(way);
         door.localScale = Vector3.Scale(door.localScale, Vector3.one + (by - 1) * new Vector3(Mathf.Abs(across.x), Mathf.Abs(across.y), Mathf.Abs(across.z)));
     }
 

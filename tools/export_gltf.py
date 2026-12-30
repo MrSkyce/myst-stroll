@@ -326,11 +326,13 @@ V.save(); log("triangles", tri, "skipped", dict(skipped))
 
 # ---- colliders (invisible, baked to world space)
 C = Gltf("colliders")
+NOT_SOLID = re.compile(r"^me_el01_beam|^LowerLights|^LightBeams-|vollight|^candlefire", re.I)  # light: the player walks through it
 for _, c in by["MeshCollider"]:
     g = pid(c["m_GameObject"]); t = g2t[g]; o = res(lv, c["m_Mesh"])
     # Colliders disabled at start are switched on per area by the game: keep them, except door and light blockers.
     if not ACT[t] or c["m_IsTrigger"] or o is None or mesh(o)["v"] is None: continue
     if re.search("blocker" if door(t) is not None else "blocker|door", go[g]["m_Name"], re.I) and (door(t) is not None or not c["m_Enabled"]): continue
+    if NOT_SOLID.search(go[g]["m_Name"]): continue
     if under(t, "my_tower_hint") or under(t, "rimepillarmaster") or go[g]["m_Name"].startswith("secretwall"): continue  # lid over the generator stairs, off at start
     m = mesh(o); ts = [x for x in m["t"] if len(x)]
     if not ts: continue

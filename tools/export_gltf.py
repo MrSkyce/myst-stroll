@@ -369,7 +369,7 @@ for _, c in by["CapsuleCollider"]:
     if p: C.j["meshes"].append(dict(name="Trunk", primitives=[p])); C.node(ROOT[t], "Trunk", len(C.j["meshes"]) - 1); trunks += 1
 log("trunks", trunks)
 # Floors that have no collider of their own in the start state: use the visible geometry.
-FLOORS = re.compile(r"^(floor0\d|geneplate|geneLow|hexbase|bed$|GenTunn|hut_stair|tunnel_stairs|imagerstair|clocktower$|woodhutmount)", re.I); extra = 0
+FLOORS = re.compile(r"^(floor0\d|geneplate|geneLow|hexbase|bed$|GenTunn|hut_stair|tunnel_stairs|imagerstair|clocktower$|woodhutmount|portkui0[23]$)", re.I); extra = 0
 for _, r in by["MeshRenderer"]:
     g = pid(r["m_GameObject"]); t = g2t[g]; nme = go[g]["m_Name"]
     if not (ACT[t] and r["m_Enabled"] and FLOORS.search(nme) and g in g2f) or ROOT[t] not in ("MystImagerRm", "MystGeneratorRm", "MystGenPassageway", "MystClocktower", "MystIslandExterior"): continue

@@ -282,7 +282,7 @@ J["materials"].append(dict(name="_fallback", pbrMetallicRoughness=dict(baseColor
 # Engine-only helpers: light blockers, passing ripples and swirls, reflection duplicates, LOD stand-ins, sky/water effects that need the game's own shaders.
 DROP_ROOT = {"EndGame", "Reflection", "Sky Dome", "MechFogRing", "ImagerAreaLightBlocker", "SunshaftBoard", "Water4Example (Advanced)"}
 DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFiller$|^ConsolidatedSky$|^createmfwave$|^GearRipple|^wave_?b?\d+$|^ShipBurble$|^ShipBowRipples$", re.I)
-DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$|^BlueHologram|frash_boad$|atrus_avi_test|^MystImagerRm-noise_light$|^MystImagerRm-Material #(635|257|347)$", re.I)  # and the round room basin: its other states, all stacked in one place
+DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$|^BlueHologram|frash_boad$|atrus_avi_test|^MystImagerRm-noise_light$|^MystImagerRm-Material #(635|257|347)$|^MystIslandExterior-WaterRipplesDouble(OLD)?$", re.I)  # and the round room basin: its other states, all stacked in one place
 TWINS = re.compile(r"^(BigTreeFakeShadow|domeBlackUpdated|spacepoint02open|my_rocket_sphere_outside02|my_tower_controlpanel0[23]|moniter_on02)$")  # other states of an object already there
 def helper(t, name, r):
     if TWINS.search(name): return True

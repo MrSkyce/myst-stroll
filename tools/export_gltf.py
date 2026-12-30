@@ -415,6 +415,12 @@ SHUT = [("lightobj10", (-13.7, -2.5, -14.6)), ("Point light", (10.0, -1.1, 14.2)
 def shut(l): return any(l["name"].replace("(Clone)", "") == n and max(abs(a - b) for a, b in zip(l["position"], q)) < .3 for n, q in SHUT)
 L = [l for l in L if l["name"].replace("(Clone)", "") not in ("MarkerParent blue", "imager_frash_light")]  # lamps of the dropped states of the basin
 gone = [l["name"] for l in L if shut(l)]; L = [l for l in L if not shut(l)]; log("shut lamps removed", len(gone), gone)
-seen = set(); n0 = len(L)
-L = [l for l in sorted(L, key=lambda l: "(Clone)" in l["name"]) if not ((k := (l["type"],) + tuple(round(x, 1) for x in l["position"] + l["forward"])) in seen or seen.add(k))]; log("twin lights removed", n0 - len(L))
+def twins(a, b):  # in the same spot to the decimetre, or the same lamp a little further
+    same = max(abs(x - y) for x, y in zip(a["color"] + [a["intensity"]], b["color"] + [b["intensity"]])) < .02 and (a["type"] == 2 or np.linalg.norm(np.subtract(a["forward"], b["forward"])) < .1)
+    key = lambda l: tuple(round(x, 1) for x in l["position"] + l["forward"])
+    return a["type"] == b["type"] and (key(a) == key(b) or same and np.linalg.norm(np.subtract(a["position"], b["position"])) < .15)
+kept = []; n0 = len(L)
+for l in sorted(L, key=lambda l: "(Clone)" in l["name"]):
+    if not any(twins(l, k) for k in kept): kept.append(l)
+L = kept; log("twin lights removed", n0 - len(L))
 json.dump(dict(lights=L), open(os.path.join(OUT, "lights.json"), "w")); log("lights", len(L))

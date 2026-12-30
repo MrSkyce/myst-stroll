@@ -46,9 +46,9 @@ public static class IslandBuilder
         var tower = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystTower").gameObject.AddComponent<VisibleInside>();
         tower.areas = new[] { Area(-46, -1, -13, -28.5f, 33, 4), Area(-29, -.7f, -7.2f, -20, 2.5f, -2.2f) };
         tower.Refresh(Vector3.zero);
-        // The secret fireplace room sticks out of the library wall: show it only from inside the library.
+        // The secret fireplace room sticks out of the library wall: show it only from the library, and from the passage and the foot of the tower that look into it.
         var fireplace = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystFireplace").gameObject.AddComponent<VisibleInside>();
-        fireplace.areas = new[] { Area(-17.5f, -1.5f, -9.4f, -8.2f, 4, -2.1f) };
+        fireplace.areas = new[] { Area(-17.5f, -1.5f, -9.4f, -8.2f, 4, -2.1f), Area(-29, -1.5f, -9.4f, -17.5f, 4, -1.8f), Area(-46, -1, -13, -28.5f, 4, 4) };
         fireplace.also = island.GetComponentsInChildren<Transform>(true).Where(t => t.name == "danro" || t.name == "danrocover").Select(t => t.gameObject).ToArray();
         fireplace.Refresh(Vector3.zero);
         // The secret passage shows between the library and the rocks: show it only from the library, the passage and the tower.

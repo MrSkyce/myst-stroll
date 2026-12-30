@@ -391,6 +391,9 @@ for uri in sorted(leaf):
     mean = a[..., :3][k].mean(0)
     if mean[0] > mean[1]: continue  # mostly bark: this atlas is shared with the trunks
     a[..., :3] = np.clip(a[..., :3] * np.clip(72 / mean.max(), .5, 2.2) * [1.0, .97, .85], 0, 255)
+    # The leaves are in the right half; next to light bark they can still be almost black.
+    half = np.arange(a.shape[1]) >= a.shape[1] // 2; dark = a[..., :3][k & half].mean(0).max() if (k & half).any() else 99
+    if dark < 35: a[:, half, :3] = np.clip(a[:, half, :3] * 62 / dark + [0, 0, 8], 0, 255); log("leaf", uri, "leaves alone", round(float(dark)))
     Image.fromarray(a.astype(np.uint8)).save(f, compress_level=1); log("leaf", uri, "mean", mean.round().tolist())
 json.dump(report, open(os.path.join(OUT, "materials_report.json"), "w"), indent=1)
 log("materials", len(J["materials"]), "textures", len(jobs), "failed", len(bad), bad[:8]); log("warnings", dict(warn))

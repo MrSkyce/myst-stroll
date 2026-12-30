@@ -137,7 +137,7 @@ public class TimeOfDay : MonoBehaviour
     // ---- menu ----
 
     public static float Scale => Mathf.Max(1, Screen.height / 900f);
-    static Rect Panel(bool open) => new Rect(Screen.width / Scale - (open ? 236 : 66), 8, open ? 228 : 58, open ? 58 : 24);
+    static Rect Panel(bool open) => new Rect(Screen.width / Scale - (open ? 236 : 66), 8, open ? 228 : 58, !open ? 24 : Application.isEditor ? 58 : 88);
 
     /// True when the pointer is free and over the menu: a click there must not capture the mouse again.
     public static bool UnderPointer
@@ -176,5 +176,8 @@ public class TimeOfDay : MonoBehaviour
         if (GUI.Button(new Rect(r.xMax - 26, r.y + 5, 20, 20), "x")) { Open(false); return; }
         float picked = GUI.HorizontalSlider(new Rect(r.x + 10, r.y + 36, r.width - 20, 16), hour, 0, 24);
         if (Mathf.Abs(picked - hour) > .001f) { hour = picked; followClock = false; }
+        if (Application.isEditor) return;
+        int size = GUI.Toolbar(new Rect(r.x + 10, r.y + 58, r.width - 20, 22), ScreenSize.Chosen, ScreenSize.Names);
+        if (size != ScreenSize.Chosen) ScreenSize.Choose(size);
     }
 }

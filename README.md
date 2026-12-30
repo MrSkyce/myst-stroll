@@ -31,7 +31,7 @@ When the scene is older than its builder or the extracted files, **Play** offers
 | Space | jump |
 | E | use what is at hand: doors, elevator, ladders, the map in the library (turns the tower towards the ship, the log cabin, the rocket or the great gears; a red line shows where it faces), the sunken ship (from the dock or its model in the pool), the bridge to the clock tower (red button on the shore), the planetarium's chair (E again, or walking, to get up) |
 | F | fly through walls |
-| H | time of day: follow the computer's clock, or pick an hour |
+| H | time of day: follow the computer's clock, or pick an hour; in the standalone app, also how finely it draws |
 | R | return to the start |
 | Esc | release the mouse |
 
@@ -39,7 +39,7 @@ When the scene is older than its builder or the extracted files, **Play** offers
 
 In Unity, *Island > Build Linux App* writes `build/MystExplorer.x86_64`, which runs full screen without Unity. It contains the game's files: keep it to yourself (`build/` is ignored by Git).
 
-On a very fine screen, `-screen-width 2560 -screen-height 1440` makes it much smoother. `-benchmark <folder>` measures the frame rate in fixed places, then with lighter settings (add `tour` to skip those), and writes `results.csv` and pictures in the folder.
+It draws in 1440p at first, which is about twice as fast as 4K; the menu (H) offers other sizes and remembers the choice. `-benchmark <folder>` measures the frame rate in fixed places at the screen's full size (or that of `-screen-width` and `-screen-height`), then with lighter settings (add `tour` to skip those), and writes `results.csv` and pictures in the folder.
 
 ## Layout
 

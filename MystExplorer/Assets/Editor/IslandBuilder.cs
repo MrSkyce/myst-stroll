@@ -148,6 +148,7 @@ public static class IslandBuilder
             d.remote = Machines.Contains(i.group);
             doors[k] = d;
             if (i.group == "library-secret") d.keepOpen = new[] { Area(-29, -1, -9.4f, -14.9f, 4, -2), Area(-46, -1, -13, -28.5f, 33, 4) }; // the passage and the tower, not the path that runs along the library
+            d.opened = i.group == "library";
             d.parts = all.Where(t => t.name.StartsWith(i.prefix)).ToArray();
             foreach (var p in d.parts) GameObjectUtility.SetStaticEditorFlags(p.gameObject, 0);
             Debug.Log($"Island: door {i.prefix}{i.group} parts {d.parts.Length} solid {d.parts.Count(p => p.GetComponent<Collider>() != null)}");

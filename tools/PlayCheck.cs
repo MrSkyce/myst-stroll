@@ -33,10 +33,10 @@ public static class PlayCheck
             }
             if (w[0] == "use") { var u = Usable.Nearest(p.view.position, p.reach); Debug.Log($"ACT use {(u == null ? "NOTHING" : u.name + ": " + u.Prompt)} from {p.transform.position:F2}"); if (u != null) u.Use(); yield return null; }
             if (w[0] == "where") Debug.Log($"ACT {line}: {p.transform.position:F2} grounded {body.isGrounded} zone {zones.Current} near {Usable.Nearest(p.view.position, p.reach)?.Prompt} on {(Physics.Raycast(p.transform.position, Vector3.down, out var under, 1.4f) ? under.collider.name + (Door.Carries(under.transform) ? " (moves)" : "") : "nothing")}");
-            if (w[0] == "look")
+            if (w[0] == "look" || w[0] == "shot") // shot picture: what the player sees
             {
-                p.view.rotation = Quaternion.LookRotation(new Vector3(F(1), F(2), F(3)) - p.view.position); if (w.Length < 5) continue; yield return null; yield return null;
-                var cam = p.view.GetComponent<Camera>(); var rt = new RenderTexture(960, 540, 24); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt; var t = new Texture2D(960, 540, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); t.Apply(); System.IO.File.WriteAllBytes($"{dir}/v_{w[4]}.png", t.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null;
+                if (w[0] == "look") p.view.rotation = Quaternion.LookRotation(new Vector3(F(1), F(2), F(3)) - p.view.position); if (w[0] == "look" && w.Length < 5) continue; yield return null; yield return null;
+                var cam = p.view.GetComponent<Camera>(); var rt = new RenderTexture(960, 540, 24); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt; var t = new Texture2D(960, 540, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); t.Apply(); System.IO.File.WriteAllBytes($"{dir}/v_{w[w.Length - 1]}.png", t.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null;
             }
         }
         Debug.Log("ACT end"); EditorApplication.Exit(0);

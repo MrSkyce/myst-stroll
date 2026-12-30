@@ -17,6 +17,11 @@ public class ExplorerController : MonoBehaviour
     public float reach = 2, climbSpeed = 1.8f;
     Usable target;
     Vector3[] way; // the ladder being climbed
+    public Seat Seat { get; private set; } // the one being sat in, sitting down and getting up included
+    bool gettingUp;
+    float settled; // from standing (0) to seated (1)
+    Vector3 stood; // where to get up
+    Vector2 lookFrom; // heading and pitch when the move began
     const float Afloat = -8; // the body's height with the water at the chest
     UndergroundZones zones;
     Vector3 ashore; // last place on firm ground
@@ -50,11 +55,12 @@ public class ExplorerController : MonoBehaviour
             pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * mouseSensitivity, -89, 89);
             view.localRotation = Quaternion.Euler(pitch, 0, 0);
         }
-        if (Input.GetKeyDown(KeyCode.F)) { flying = !flying; body.enabled = !flying; vertical = 0; way = null; }
+        if (Input.GetKeyDown(KeyCode.F)) { flying = !flying; body.enabled = !flying; vertical = 0; way = null; Seat = null; }
         if (Time.time > nextSearch) { nextSearch = Time.time + .15f; target = Usable.Nearest(view.position, reach); }
         if (target != null && Input.GetKeyDown(KeyCode.E)) { target.Use(); target = null; }
         if (Input.GetKeyDown(KeyCode.R) || transform.position.y < -60) { Respawn(); return; }
         if (Climbing) { FollowLadder(); return; }
+        if (Seat != null) { StaySeated(); return; }
         if (!flying && FellInTheSea()) return;
 
         var input = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
@@ -131,9 +137,52 @@ public class ExplorerController : MonoBehaviour
         if (transform.position == way[step] && ++step == way.Length) { way = null; body.enabled = true; }
     }
 
+    public void Sit(Seat seat)
+    {
+        Seat = seat; gettingUp = false; settled = 0; stood = transform.position; vertical = 0; lag = 0;
+        flying = false; body.enabled = false;
+        view.localPosition = new Vector3(0, eyeHeight, 0);
+        lookFrom = new Vector2(transform.eulerAngles.y, pitch);
+    }
+
+    public void GetUp()
+    {
+        if (gettingUp || Seat == null) return;
+        gettingUp = true;
+        lookFrom = new Vector2(transform.eulerAngles.y, pitch);
+    }
+
+    void StaySeated()
+    {
+        if (settled == 1 && !gettingUp)
+        {
+            // Only the head moves.
+            Look(Seat.heading + Mathf.Clamp(Mathf.DeltaAngle(Seat.heading, transform.eulerAngles.y), -Seat.turn, Seat.turn), Mathf.Min(pitch, Seat.lowest));
+            if (Input.GetAxisRaw("Horizontal") != 0 || Input.GetAxisRaw("Vertical") != 0) GetUp();
+            return;
+        }
+        settled = Mathf.MoveTowards(settled, gettingUp ? 0 : 1, Time.deltaTime / 1.6f);
+        // Over the seat first, then back.
+        float s = Mathf.SmoothStep(0, 1, settled), done = gettingUp ? 1 - s : s;
+        var toEyes = Vector3.up * eyeHeight;
+        transform.position = Vector3.Lerp(Vector3.Lerp(stood, Seat.over - toEyes, s), Vector3.Lerp(Seat.over - toEyes, Seat.eyes - toEyes, s), s);
+        Look(Mathf.LerpAngle(lookFrom.x, Seat.heading, done), Mathf.Lerp(lookFrom.y, gettingUp ? 0 : Seat.pitch, done));
+        if (!gettingUp || settled > 0) return;
+        transform.position = stood;
+        Seat = null;
+        body.enabled = true;
+    }
+
+    void Look(float heading, float up)
+    {
+        transform.rotation = Quaternion.Euler(0, heading, 0);
+        pitch = up;
+        view.localRotation = Quaternion.Euler(pitch, 0, 0);
+    }
+
     void Respawn()
     {
-        way = null;
+        way = null; Seat = null;
         body.enabled = false;
         transform.position = spawn;
         vertical = 0; flying = false; lag = 0;

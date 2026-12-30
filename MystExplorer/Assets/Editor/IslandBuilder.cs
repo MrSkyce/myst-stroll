@@ -117,6 +117,7 @@ public static class IslandBuilder
         foreach (var h in new[] { time.hourHand, time.minuteHand }) GameObjectUtility.SetStaticEditorFlags(h.gameObject, 0);
 
         AddDate(island, time);
+        AddChair(island);
 
         Directory.CreateDirectory("Assets/Scenes");
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -330,6 +331,18 @@ public static class IslandBuilder
         candles.full = flames.Select(f => Picture("Halo", halo, f.bounds.center, .28f, .28f)).ToArray();
         foreach (var r in flames.Concat(halos)) r.enabled = false;
         candles.Face(new Vector3(-9, .5f, -5.4f));
+    }
+
+    /// The planetarium's chair, leaning back under the display.
+    static void AddChair(GameObject island)
+    {
+        var s = new GameObject("Planetarium chair").AddComponent<Seat>();
+        s.shape = island.GetComponentsInChildren<MeshRenderer>(true).First(r => r.name == "chair" && r.transform.parent.name == "MystPlanetarium").bounds;
+        s.transform.position = s.shape.center;
+        s.over = new Vector3(-12.05f, 1.2f, 6.75f);
+        s.eyes = new Vector3(-12.05f, 1, 7.56f);
+        s.heading = 180;
+        s.pitch = -72;
     }
 
     static void AddDate(GameObject island, TimeOfDay time)

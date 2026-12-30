@@ -326,7 +326,8 @@ V.save(); log("triangles", tri, "skipped", dict(skipped))
 
 # ---- colliders (invisible, baked to world space)
 C = Gltf("colliders")
-NOT_SOLID = re.compile(r"^me_el01_beam|^LowerLights|^LightBeams-|vollight|^candlefire", re.I)  # light: the player walks through it
+NOT_SOLID = re.compile(r"^me_el01_beam|^LowerLights|^LightBeams-|vollight|^candlefire"  # light: the player walks through it
+                       r"|^InsideClocktowerCollider$", re.I)  # kept the player at the door of the clock tower
 for _, c in by["MeshCollider"]:
     g = pid(c["m_GameObject"]); t = g2t[g]; o = res(lv, c["m_Mesh"])
     # Colliders disabled at start are switched on per area by the game: keep them, except door and light blockers.

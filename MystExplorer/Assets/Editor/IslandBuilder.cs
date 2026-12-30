@@ -65,6 +65,7 @@ public static class IslandBuilder
         // The library's outer wall comes through the ceiling.
         SetApart(Part("librarybody"), Area(-18.3f, 1.6f, -6.9f, -16.6f, 2.4f, -5.1f), seenFrom);
         var doors = AddDoors(island, solid);
+        LineRocketDoor(doors.First(d => d.group == "rocket"), island);
         var elevator = doors.First(d => d.group == "elevator");
         var turning = AddElevator(elevator);
         AddGeneratorHall(island);
@@ -215,6 +216,34 @@ public static class IslandBuilder
     {
         var across = door.InverseTransformDirection(Vector3.forward);
         door.localScale = Vector3.Scale(door.localScale, Vector3.one + (by - 1) * new Vector3(Mathf.Abs(across.x), Mathf.Abs(across.y), Mathf.Abs(across.z)));
+    }
+
+    /// The rocket's door is a single sheet that shows only from outside: lines it with the inner wall, whose plates run on across it.
+    static void LineRocketDoor(Door door, GameObject island)
+    {
+        var sheet = door.parts.First(p => p.GetComponent<MeshRenderer>() != null);
+        var wall = island.GetComponentsInChildren<MeshRenderer>(true).SelectMany(r => r.sharedMaterials).First(m => m != null && m.name.StartsWith("RocketWall"));
+        var outside = sheet.GetComponent<MeshFilter>().sharedMesh;
+        // How the wall's picture is laid out around the doorway, by place in the scene with the door shut.
+        Vector4 across = new Vector4(.0083f, .2917f, .0075f, 2.5937f), along = new Vector4(-.0362f, -.0073f, .2626f, 6.2246f);
+        var mesh = new Mesh { name = "Rocket door lining" };
+        // The door hangs 2 cm too high, and daylight shows below it: the lining's lower edge goes on along the curve, into the frame.
+        float bottom = outside.vertices.Min(v => sheet.TransformPoint(v).y);
+        var points = outside.vertices.Select(v => sheet.TransformPoint(v)).Select(at => at.y < bottom + .1f ? at + new Vector3(-.035f, -.05f, 0) : at).ToArray();
+        mesh.SetVertices(points.Select(at => sheet.InverseTransformPoint(at)).ToArray());
+        mesh.SetNormals(outside.normals.Select(n => -n).ToArray());
+        mesh.SetUVs(0, points.Select(at =>
+        {
+            var place = new Vector4(at.x, at.y, at.z, 1);
+            return new Vector2(Vector4.Dot(across, place), 1 - Vector4.Dot(along, place)); // the extracted files count from the top
+        }).ToArray());
+        mesh.SetTriangles(outside.triangles.Reverse().ToArray(), 0);
+        mesh.RecalculateTangents();
+        var lining = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
+        lining.layer = sheet.gameObject.layer;
+        lining.GetComponent<MeshFilter>().sharedMesh = mesh;
+        lining.GetComponent<MeshRenderer>().sharedMaterial = wall;
+        lining.transform.SetParent(sheet, false); // moves along
     }
 
     /// Moved like doors, but worked from elsewhere.

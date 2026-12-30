@@ -396,6 +396,11 @@ for uri in sorted(leaf):
     half = np.arange(a.shape[1]) >= a.shape[1] // 2; dark = a[..., :3][k & half].mean(0).max() if (k & half).any() else 99
     if dark < 35: a[:, half, :3] = np.clip(a[:, half, :3] * 62 / dark + [0, 0, 8], 0, 255); log("leaf", uri, "leaves alone", round(float(dark)))
     Image.fromarray(a.astype(np.uint8)).save(f, compress_level=1); log("leaf", uri, "mean", mean.round().tolist())
+# Letters of the planetarium's display, which nothing in the scene refers to.
+DATE = {"number%d" % i for i in range(10)} | set("jan feb mar apr may jun jul aug sep oct nov dec am pm".split()); dates = 0
+for o in files["sharedassets1.assets"].objects.values():
+    if o.type.name == "Texture2D" and (n := o.read().m_Name.lower()) in DATE: o.read().image.convert("RGB").save(os.path.join(OUT, "textures", "date_%s.png" % n)); dates += 1
+log("date pictures", dates, "of", len(DATE))
 json.dump(report, open(os.path.join(OUT, "materials_report.json"), "w"), indent=1)
 log("materials", len(J["materials"]), "textures", len(jobs), "failed", len(bad), bad[:8]); log("warnings", dict(warn))
 print("builtin shader ids", collections.Counter(x["shader"] for x in report if x["shader"].startswith("builtin")).most_common(20))

@@ -116,6 +116,8 @@ public static class IslandBuilder
         time.hourHand = Hand("ClockHand-Hour"); time.minuteHand = Hand("ClockHand-Minute"); time.clockFront = time.hourHand.forward.x < 0 ? time.hourHand.forward : -time.hourHand.forward; // towards the shore, square to the face
         foreach (var h in new[] { time.hourHand, time.minuteHand }) GameObjectUtility.SetStaticEditorFlags(h.gameObject, 0);
 
+        AddDate(island, time);
+
         Directory.CreateDirectory("Assets/Scenes");
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -328,6 +330,23 @@ public static class IslandBuilder
         candles.full = flames.Select(f => Picture("Halo", halo, f.bounds.center, .28f, .28f)).ToArray();
         foreach (var r in flames.Concat(halos)) r.enabled = false;
         candles.Face(new Vector3(-9, .5f, -5.4f));
+    }
+
+    static void AddDate(GameObject island, TimeOfDay time)
+    {
+        var parts = island.GetComponentsInChildren<MeshRenderer>(true);
+        Renderer Part(string name) => parts.First(r => r.name == "mozi_" + name);
+        Renderer[] Parts(params string[] names) => names.Select(Part).ToArray();
+        Texture2D Picture(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}textures/date_{name}.png");
+        var d = new GameObject("Planetarium date").AddComponent<DateDisplay>();
+        d.time = time;
+        d.month = Part("kisetsu"); d.half = Part("am_pm");
+        d.day = Parts("day", "day2"); d.year = Parts("year01", "year02", "year03", "year04");
+        d.hour = Parts("hour01", "hour02"); d.minute = Parts("minute01", "minute02");
+        d.months = "jan feb mar apr may jun jul aug sep oct nov dec".Split(' ').Select(Picture).ToArray();
+        d.digits = Enumerable.Range(0, 10).Select(i => Picture("number" + i)).ToArray();
+        d.halves = new[] { Picture("am"), Picture("pm") };
+        foreach (var r in d.day.Concat(d.year).Concat(d.hour).Concat(d.minute).Append(d.month).Append(d.half)) GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
     }
 
     /// The sunken ship: raised from the dock, or from its model in the garden's pool.

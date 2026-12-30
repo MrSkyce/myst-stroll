@@ -137,6 +137,18 @@ public class TimeOfDay : MonoBehaviour
     // ---- menu ----
 
     public static float Scale => Mathf.Max(1, Screen.height / 900f);
+
+    /// The pointer, in the menu's units.
+    public static Vector2 Pointer => new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y) / Scale;
+
+    /// To call first in OnGUI: larger texts and buttons on a very fine screen, and the right pointer for them.
+    /// Unity misplaces it for buttons whenever the app draws less finely than the screen, so none could be clicked.
+    public static void BeginGUI()
+    {
+        GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
+        if (!Application.isEditor && Event.current.isMouse) Event.current.mousePosition = Pointer;
+    }
+
     static Rect Panel(bool open) => new Rect(Screen.width / Scale - (open ? 236 : 66), 8, open ? 228 : 58, !open ? 24 : Application.isEditor ? 58 : 88);
 
     /// True when the pointer is free and over the menu: a click there must not capture the mouse again.
@@ -144,9 +156,7 @@ public class TimeOfDay : MonoBehaviour
     {
         get
         {
-            if (current == null || Cursor.lockState == CursorLockMode.Locked) return false;
-            var p = Input.mousePosition;
-            return Panel(current.open).Contains(new Vector2(p.x, Screen.height - p.y) / Scale);
+            return current != null && Cursor.lockState != CursorLockMode.Locked && Panel(current.open).Contains(Pointer);
         }
     }
 
@@ -159,7 +169,7 @@ public class TimeOfDay : MonoBehaviour
 
     void OnGUI()
     {
-        GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1));
+        BeginGUI();
         var r = Panel(open);
         int minutes = Mathf.FloorToInt(hour * 60) % 1440;
         string time = $"{minutes / 60:00}:{minutes % 60:00}";

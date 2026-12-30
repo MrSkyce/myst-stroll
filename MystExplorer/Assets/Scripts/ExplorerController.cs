@@ -47,7 +47,7 @@ public class ExplorerController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
+        if (Input.GetKeyDown(KeyCode.Escape)) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         if (Input.GetMouseButtonDown(0) && !TimeOfDay.UnderPointer && !OverQuit) Cursor.lockState = CursorLockMode.Locked;
         if (Cursor.lockState == CursorLockMode.Locked)
         {
@@ -189,15 +189,17 @@ public class ExplorerController : MonoBehaviour
         body.enabled = true;
     }
 
+    static readonly Rect quit = new Rect(16, 44, 80, 26);
+
     /// The pointer is over the app's Quit button: a click there must not capture the mouse first.
-    static bool OverQuit => !Application.isEditor && Cursor.lockState != CursorLockMode.Locked && new Rect(16, 44, 80, 26).Contains(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y) / TimeOfDay.Scale);
+    static bool OverQuit => !Application.isEditor && Cursor.lockState != CursorLockMode.Locked && quit.Contains(TimeOfDay.Pointer);
 
     void OnGUI()
     {
-        float scale = TimeOfDay.Scale; // readable on a very fine screen too
-        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+        float scale = TimeOfDay.Scale;
+        TimeOfDay.BeginGUI();
         if (target != null) GUI.Label(new Rect(Screen.width / scale / 2 - 60, Screen.height / scale * .7f, 400, 24), "E: " + target.Prompt);
-        if (!Application.isEditor && Cursor.lockState != CursorLockMode.Locked && GUI.Button(new Rect(16, 44, 80, 26), "Quit")) Application.Quit();
+        if (!Application.isEditor && Cursor.lockState != CursorLockMode.Locked && GUI.Button(quit, "Quit")) Application.Quit();
         if (Time.timeSinceLevelLoad < 12)
             GUI.Label(new Rect(16, 12, 1150, 24), "ZQSD/WASD: move   Shift: run   Space: jump   E: use   F: fly through walls   H: time of day   R: respawn   Esc: free mouse" + (Application.isEditor ? "" : ", quit"));
     }

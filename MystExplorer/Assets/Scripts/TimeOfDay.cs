@@ -38,7 +38,7 @@ public class TimeOfDay : MonoBehaviour
     Color[] seaDay;
     Color seaSkyDay;
     Quaternion hourRest, minuteRest;
-    float indoor, reflections;
+    float indoor, buried, reflections;
     static TimeOfDay current;
     bool open;
 
@@ -56,6 +56,7 @@ public class TimeOfDay : MonoBehaviour
         hourRest = hourHand.rotation;
         minuteRest = minuteHand.rotation;
         indoor = Indoor();
+        buried = Buried();
     }
 
     void Update()
@@ -64,11 +65,15 @@ public class TimeOfDay : MonoBehaviour
         else if (open && Cursor.lockState == CursorLockMode.Locked) open = false; // the player clicked back into the game
         if (followClock) hour = (float)System.DateTime.Now.TimeOfDay.TotalHours;
         indoor = Mathf.MoveTowards(indoor, Indoor(), Time.deltaTime / 2);
-        Show(hour, indoor);
+        buried = Mathf.MoveTowards(buried, Buried(), Time.deltaTime / 2);
+        Show(hour, indoor, buried);
     }
 
     /// Caves look the same at any hour; rooms partly.
     float Indoor() => caves == null || caves.Current < 0 ? 0 : caves.zones[caves.Current].sunless ? 1 : .5f;
+
+    /// Out of sight of the sky: the haze has nothing to do with it either.
+    float Buried() => caves != null && caves.Current >= 0 && caves.zones[caves.Current].closed ? 1 : 0;
 
     /// Towards the sun or the moon, for its progress from rising (0) to setting (1).
     Vector3 Arc(float progress)
@@ -80,7 +85,7 @@ public class TimeOfDay : MonoBehaviour
 
     static float Height(Vector3 d) => Mathf.Asin(Mathf.Clamp(d.y, -1, 1)) * Mathf.Rad2Deg;
 
-    public void Show(float hour, float indoor)
+    public void Show(float hour, float indoor, float buried = 0)
     {
         hourHand.rotation = Quaternion.AngleAxis(hour * 30, clockFront) * hourRest;
         minuteHand.rotation = Quaternion.AngleAxis(hour * 360, clockFront) * minuteRest;
@@ -116,7 +121,7 @@ public class TimeOfDay : MonoBehaviour
         skyMaterial.SetColor("_Cloud", Color.Lerp(a.cloud, b.cloud, t));
         skyMaterial.SetColor("_Glow", Color.Lerp(a.glow, b.glow, t));
         skyMaterial.SetFloat("_Stars", Mathf.Lerp(a.stars, b.stars, t));
-        RenderSettings.fogColor = horizon;
+        RenderSettings.fogColor = Color.Lerp(horizon, day.horizon, buried);
 
         RenderSettings.ambientSkyColor = Color.Lerp(Color.Lerp(a.sky, b.sky, t), day.sky, indoor);
         RenderSettings.ambientEquatorColor = Color.Lerp(Color.Lerp(a.equator, b.equator, t), day.equator, indoor);

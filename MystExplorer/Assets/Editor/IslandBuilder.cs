@@ -60,6 +60,7 @@ public static class IslandBuilder
         var turning = AddElevator(elevator);
         AddGeneratorHall(island);
         AddClock(doors.First(d => d.group == "clock-bridge"), solid);
+        foreach (var d in doors.Where(d => d.group == "clock-bridge")) d.shed = d.parts.Where(p => p.name.EndsWith("-mud")).Select(p => p.GetComponent<MeshRenderer>()).Where(r => r != null && r.enabled).ToArray();
         AddShip(doors.Where(d => d.group == "ship-lift").ToArray(), solid);
         var sea = AddSea();
         // The generator tunnel and the stairs below the dock occupy the same place.

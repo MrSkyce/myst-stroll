@@ -16,6 +16,7 @@ public class Door : Usable
     public Door[] carried = new Door[0];
     public Collider[] barriers = new Collider[0], footing = new Collider[0]; // there until the end pose is reached; only there then
     public Collider[] away = new Collider[0]; // there except in the start pose
+    public Renderer[] shed = new Renderer[0]; // crumbles away on the way to the end pose
 
     public static readonly List<Door> All = new List<Door>();
     Vector3[] positions;
@@ -66,6 +67,13 @@ public class Door : Usable
         foreach (var c in barriers) c.enabled = t < 1;
         foreach (var c in footing) c.enabled = t >= 1;
         foreach (var c in away) c.enabled = t > 0;
+        foreach (var r in shed)
+        {
+            var look = new MaterialPropertyBlock();
+            look.SetFloat("_Cutoff", Mathf.Lerp(.05f, 1, t));
+            r.SetPropertyBlock(look);
+            r.enabled = t < 1;
+        }
         float s = Mathf.SmoothStep(0, 1, t);
         var turn = carrierTurn * Quaternion.Slerp(Quaternion.identity, endRotation, s);
         var at = carrierTo + carrierTurn * (Vector3.Lerp(pivot, endPivot, s) - carrierFrom);

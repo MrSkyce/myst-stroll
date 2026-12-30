@@ -56,7 +56,11 @@ public class ExplorerController : MonoBehaviour
         }
         if (Input.GetKeyDown(KeyCode.F)) { flying = !flying; body.enabled = !flying; vertical = 0; way = null; Seat = null; }
         if (Time.time > nextSearch) { nextSearch = Time.time + .15f; target = Usable.Nearest(view.position, reach); }
-        if (target != null && Input.GetKeyDown(KeyCode.E)) { target.Use(); target = null; }
+        if (target != null && Input.GetKeyDown(KeyCode.E)) 
+        {
+            if (target is Handle || target is Planetarium || target is Elevator || target is TurningTower) DoorSounds.Click();
+            target.Use(); target = null;
+        }
         if (Input.GetKeyDown(KeyCode.R) || transform.position.y < -60) { Respawn(); return; }
         if (Climbing) { FollowLadder(); return; }
         if (Seat != null) { StaySeated(); return; }

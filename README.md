@@ -39,7 +39,7 @@ When the scene is older than its builder or the extracted files, **Play** offers
 
 In Unity, *Island > Build Linux App* writes `build/MystExplorer.x86_64`, which runs full screen without Unity. It contains the game's files: keep it to yourself (`build/` is ignored by Git).
 
-It draws in 1440p at first, which is about twice as fast as 4K; the menu (H) offers other sizes and remembers the choice. `-benchmark <folder>` measures the frame rate in fixed places at the screen's full size (or that of `-screen-width` and `-screen-height`), then with lighter settings (add `tour` to skip those), and writes `results.csv` and pictures in the folder.
+It draws in 1440p at first, which is about twice as fast as 4K; the menu (H) offers other sizes and remembers the choice. It shows about 60 frames a second even on a faster screen, so that each stays up equally long and moving feels even. `-benchmark <folder>` measures the frame rate in fixed places at the screen's full size (or that of `-screen-width` and `-screen-height`), then with lighter settings (add `tour` to skip those), and writes `results.csv` and pictures in the folder.
 
 ## Layout
 

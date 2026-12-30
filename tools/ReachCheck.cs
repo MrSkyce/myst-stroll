@@ -13,7 +13,7 @@ public static class ReachCheck
         var b = Object.FindFirstObjectByType<CharacterController>();
         var env = System.Environment.GetEnvironmentVariable("STEP");
         if (!string.IsNullOrEmpty(env)) b.stepOffset = float.Parse(env, System.Globalization.CultureInfo.InvariantCulture);
-        foreach (var d in Object.FindObjectsByType<Door>(FindObjectsSortMode.None)) if (System.Environment.GetEnvironmentVariable("OPEN") == "1" && d.group != "library" && d.group != "elevator") d.SetPose(1);
+        foreach (var d in Object.FindObjectsByType<Door>(FindObjectsSortMode.None)) if (System.Environment.GetEnvironmentVariable("OPEN") == "1" && d.group != "elevator") d.SetPose(1);
         Physics.SyncTransforms();
         const float cell = .5f;
         (int, int, int) Key(Vector3 p) => (Mathf.RoundToInt(p.x / cell), Mathf.RoundToInt(p.y / .8f), Mathf.RoundToInt(p.z / cell));

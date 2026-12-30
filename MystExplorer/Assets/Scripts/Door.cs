@@ -12,7 +12,6 @@ public class Door : Usable
     public Transform[] parts;
     public bool moved;
     public bool remote; // worked by a handle elsewhere, not by hand
-    public bool opened; // stands open in the start pose
     public Bounds[] keepOpen = new Bounds[0]; // opens by itself, and cannot be closed, while the player is in any of these
     public Door[] carried = new Door[0];
     public Collider[] barriers = new Collider[0], footing = new Collider[0]; // there until the end pose is reached; only there then
@@ -100,7 +99,7 @@ public class Door : Usable
         return best;
     }
 
-    public override string Prompt => moved != opened ? "close" : "open";
+    public override string Prompt => moved ? "close" : "open";
     public override void Use() { Move(group, !moved); }
 
     public static void Move(string group, bool to)

@@ -200,13 +200,21 @@ public static class IslandBuilder
             d.remote = Machines.Contains(i.group);
             doors[k] = d;
             if (i.group == "library-secret") d.keepOpen = new[] { Area(-29, -1, -9.4f, -14.9f, 4, -2), Area(-46, -1, -13, -28.5f, 33, 4) }; // the passage and the tower, not the path that runs along the library
-            d.opened = i.group == "library";
             d.parts = all.Where(t => t.name.StartsWith(i.prefix)).ToArray();
             foreach (var p in d.parts) GameObjectUtility.SetStaticEditorFlags(p.gameObject, 0);
+            if (i.group == "library") StartAtEnd(d); // open in the game's scene
             Debug.Log($"Island: door {i.prefix}{i.group} parts {d.parts.Length} solid {d.parts.Count(p => p.GetComponent<Collider>() != null)}");
         }
         for (int k = 0; k < doors.Length; k++) doors[k].carried = doors.Where((d, n) => infos[n].carrier == k).ToArray();
         return doors;
+    }
+
+    /// Swaps the poses of a door, to start with the other one.
+    static void StartAtEnd(Door d)
+    {
+        foreach (var p in d.parts) p.SetPositionAndRotation(d.endPivot + d.endRotation * (p.position - d.pivot), d.endRotation * p.rotation);
+        (d.pivot, d.endPivot) = (d.endPivot, d.pivot);
+        d.endRotation = Quaternion.Inverse(d.endRotation);
     }
 
     /// Moved like doors, but worked from elsewhere.

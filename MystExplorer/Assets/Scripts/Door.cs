@@ -12,7 +12,7 @@ public class Door : Usable
     public Transform[] parts;
     public bool moved;
     public bool remote; // worked by a handle elsewhere, not by hand
-    public Bounds keepOpen; // opens by itself, and cannot be closed, while the player is in here
+    public Bounds[] keepOpen = new Bounds[0]; // opens by itself, and cannot be closed, while the player is in any of these
     public Door[] carried = new Door[0];
     public Collider[] barriers = new Collider[0], footing = new Collider[0]; // there until the end pose is reached; only there then
     public Collider[] away = new Collider[0]; // there except in the start pose
@@ -41,7 +41,7 @@ public class Door : Usable
         if (floor != null) ExplorerController.Player.Carry(floor.TransformPoint(spot) - ExplorerController.Where);
     }
 
-    bool HoldsPlayer() => keepOpen.size != Vector3.zero && Camera.main != null && keepOpen.Contains(ExplorerController.Where);
+    bool HoldsPlayer() => keepOpen.Length > 0 && Camera.main != null && System.Array.Exists(keepOpen, a => a.Contains(ExplorerController.Where));
 
     /// The part the player stands on, if any, and where the player is relative to it.
     Transform Underfoot(out Vector3 spot)

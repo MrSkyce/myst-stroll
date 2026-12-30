@@ -53,8 +53,11 @@ public static class IslandBuilder
         fireplace.Refresh(Vector3.zero);
         // The secret passage shows between the library and the rocks: show it only from the library, the passage and the tower.
         var passage = island.GetComponentsInChildren<Transform>(true).First(t => t.name == "MystLibraryPassage").gameObject.AddComponent<VisibleInside>();
-        passage.areas = new[] { Area(-29, -1.5f, -9.4f, -4, 4, -1.8f), Area(-46, -1, -13, -28.5f, 17, 4) };
+        // From outside, both library doors in a row look into it too, from an area that widens with the distance.
+        var inLine = new[] { Area(-8.6f, -8, -6.7f, -4, 10, -2.6f), Area(-4, -8, -7.7f, 4, 10, 0), Area(4, -8, -8.8f, 12, 10, 2.6f), Area(12, -8, -10, 22, 10, 5.2f) };
+        passage.areas = new[] { Area(-29, -1.5f, -9.4f, -4, 4, -1.8f), Area(-46, -1, -13, -28.5f, 17, 4) }.Concat(inLine).ToArray();
         passage.Refresh(Vector3.zero);
+        ClearPassage(island, inLine);
         var doors = AddDoors(island, solid);
         var elevator = doors.First(d => d.group == "elevator");
         var turning = AddElevator(elevator);
@@ -123,6 +126,53 @@ public static class IslandBuilder
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         Debug.Log("Island: scene ready. Press Play.");
+    }
+
+    /// The mountain fills the secret passage, and is hidden as a whole only from indoors: sets apart the rocks that are in the way,
+    /// to hide just these from outside, where the library stands in front of the gap.
+    static void ClearPassage(GameObject island, Bounds[] seenFrom)
+    {
+        var inside = Area(-23.4f, -.6f, -7, -16.2f, 2.4f, -3.6f);
+        var all = island.GetComponentsInChildren<Transform>(true);
+        var mountain = all.First(t => t.name == "MystMountainPrefab");
+        var rocks = new GameObject("PassageRocks").transform;
+        int count = 0;
+        foreach (var filter in mountain.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var mesh = filter.sharedMesh;
+            var points = mesh.vertices.Select(filter.transform.TransformPoint).ToArray();
+            Mesh rest = UnityEngine.Object.Instantiate(mesh), part = UnityEngine.Object.Instantiate(mesh);
+            int before = count;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                var faces = mesh.GetTriangles(s);
+                var groups = Enumerable.Range(0, faces.Length / 3).ToLookup(f =>
+                {
+                    var b = new Bounds(points[faces[f * 3]], Vector3.zero);
+                    b.Encapsulate(points[faces[f * 3 + 1]]); b.Encapsulate(points[faces[f * 3 + 2]]);
+                    return b.Intersects(inside);
+                }, f => new[] { faces[f * 3], faces[f * 3 + 1], faces[f * 3 + 2] });
+                count += groups[true].Count();
+                part.SetTriangles(groups[true].SelectMany(f => f).ToArray(), s);
+                rest.SetTriangles(groups[false].SelectMany(f => f).ToArray(), s);
+            }
+            if (count == before) continue;
+            rest.name = mesh.name; part.name = mesh.name + " in the passage";
+            filter.sharedMesh = rest;
+            var rock = new GameObject(filter.name + " in the passage", typeof(MeshFilter), typeof(MeshRenderer));
+            rock.transform.SetPositionAndRotation(filter.transform.position, filter.transform.rotation);
+            rock.transform.localScale = filter.transform.lossyScale;
+            rock.GetComponent<MeshFilter>().sharedMesh = part;
+            EditorUtility.CopySerialized(filter.GetComponent<MeshRenderer>(), rock.GetComponent<MeshRenderer>());
+            rock.layer = filter.gameObject.layer;
+            rock.transform.SetParent(rocks);
+        }
+        rocks.SetParent(mountain); // hidden along with it
+        var cleared = rocks.gameObject.AddComponent<VisibleInside>();
+        cleared.hide = true;
+        cleared.areas = seenFrom;
+        cleared.also = all.Where(t => t.name.StartsWith("baseFULLIsland-HallwayHole")).Select(t => t.gameObject).ToArray();
+        Debug.Log($"Island: {count} pieces of rock in the secret passage");
     }
 
     [Serializable] class DoorList { public DoorInfo[] doors; }

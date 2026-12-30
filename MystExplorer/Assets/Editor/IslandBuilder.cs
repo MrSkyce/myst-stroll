@@ -27,6 +27,7 @@ public static class IslandBuilder
             return;
         }
         PlayerSettings.colorSpace = ColorSpace.Linear;
+        Directory.CreateDirectory("Assets/Foliage"); // materials with textures of the game
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         var island = (GameObject)PrefabUtility.InstantiatePrefab(visuals);
@@ -82,6 +83,7 @@ public static class IslandBuilder
             // The top of the tower, whose window overlooks the island.
             new UndergroundZones.Zone { from = 5, seesOutside = true, entrance = Area(-46, 21.5f, -13, -28.9f, 33, 4), extent = new[] { Area(-46, 21, -13, -28.9f, 33, 4) }, hideInside = new GameObject[0] },
         };
+        AddCandles(island);
         PaintTerrain(island);
         CutFoliage(island);
         caves.sun = AddLights(doors, turning);
@@ -290,6 +292,43 @@ public static class IslandBuilder
         ring.transform.SetParent(parent, true);
     }
 
+    /// The chandelier of the library: a flame and a halo on each candle, in place of the game's fixed pictures.
+    static void AddCandles(GameObject island)
+    {
+        var parts = island.GetComponentsInChildren<MeshRenderer>(true);
+        var flames = parts.Where(r => r.name.StartsWith("CandleFlame")).ToArray();
+        var halos = parts.Where(r => r.name.StartsWith("candlefire")).ToArray();
+        var candles = new GameObject("Candles").AddComponent<FacesPlayer>();
+        candles.transform.SetParent(flames[0].transform.parent, true);
+        Material Glow(string path, Renderer like, Color color)
+        {
+            var m = Asset(path, "Explorer/Glow");
+            m.mainTexture = like.sharedMaterial.GetTexture("baseColorTexture");
+            m.color = color;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+        var flame = Glow("Assets/Foliage/CandleFlame.mat", flames[0], new Color(1, .93f, .8f));
+        var halo = Glow("Assets/Foliage/CandleHalo.mat", halos[0], new Color(1, .8f, .55f, .6f));
+        Transform Picture(string name, Material m, Vector3 at, float width, float height)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = name;
+            UnityEngine.Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.transform.position = at;
+            q.transform.localScale = new Vector3(width, height, 1);
+            q.transform.SetParent(candles.transform, true);
+            var r = q.GetComponent<MeshRenderer>();
+            r.sharedMaterial = m;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            return q.transform;
+        }
+        candles.upright = flames.Select(f => Picture("Flame", flame, f.bounds.center, .066f, .034f)).ToArray();
+        candles.full = flames.Select(f => Picture("Halo", halo, f.bounds.center, .28f, .28f)).ToArray();
+        foreach (var r in flames.Concat(halos)) r.enabled = false;
+        candles.Face(new Vector3(-9, .5f, -5.4f));
+    }
+
     /// The sunken ship: raised from the dock, or from its model in the garden's pool.
     static void AddShip(Door[] ship, GameObject solid)
     {
@@ -442,7 +481,6 @@ public static class IslandBuilder
     /// Leaves get a material whose shadow follows their outline; glows and glass cast none.
     static void CutFoliage(GameObject island)
     {
-        Directory.CreateDirectory("Assets/Foliage");
         var made = new System.Collections.Generic.Dictionary<Material, Material>();
         int leaves = 0, clear = 0;
         foreach (var r in island.GetComponentsInChildren<MeshRenderer>(true))

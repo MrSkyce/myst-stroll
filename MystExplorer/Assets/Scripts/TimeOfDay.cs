@@ -13,6 +13,7 @@ public class TimeOfDay : MonoBehaviour
     [Range(0, 24)] public float hour = 17.25f;
     public Transform hourHand, minuteHand; // of the clock tower, both at twelve in the scene
     public Vector3 clockFront; // the way its face looks
+    [System.NonSerialized] public float shade; // how much of the light from all around a dark room takes away
 
     /// The look for one height of the sun; the scene blends between the two closest.
     struct Look
@@ -118,13 +119,14 @@ public class TimeOfDay : MonoBehaviour
         skyMaterial.SetFloat("_Stars", Mathf.Lerp(a.stars, b.stars, t));
         RenderSettings.fogColor = Color.Lerp(horizon, day.horizon, buried);
 
-        RenderSettings.ambientSkyColor = Color.Lerp(Color.Lerp(a.sky, b.sky, t), day.sky, indoor);
-        RenderSettings.ambientEquatorColor = Color.Lerp(Color.Lerp(a.equator, b.equator, t), day.equator, indoor);
-        RenderSettings.ambientGroundColor = Color.Lerp(Color.Lerp(a.ground, b.ground, t), day.ground, indoor);
+        float around = Mathf.Lerp(1, .1f, shade);
+        RenderSettings.ambientSkyColor = Color.Lerp(Color.Lerp(a.sky, b.sky, t), day.sky, indoor) * around;
+        RenderSettings.ambientEquatorColor = Color.Lerp(Color.Lerp(a.equator, b.equator, t), day.equator, indoor) * around;
+        RenderSettings.ambientGroundColor = Color.Lerp(Color.Lerp(a.ground, b.ground, t), day.ground, indoor) * around;
 
-        float shade = Mathf.Lerp(a.sea, b.sea, t);
-        RenderSettings.reflectionIntensity = reflections * Mathf.Lerp(Mathf.Min(shade, 1), 1, indoor);
-        for (int k = 0; k < seaColors.Length; k++) seaMaterial.SetColor(seaColors[k], seaDay[k] * shade);
+        float shine = Mathf.Lerp(a.sea, b.sea, t);
+        RenderSettings.reflectionIntensity = reflections * Mathf.Lerp(Mathf.Min(shine, 1), 1, indoor) * around;
+        for (int k = 0; k < seaColors.Length; k++) seaMaterial.SetColor(seaColors[k], seaDay[k] * shine);
         // The sea mirrors the haze: same colour ratio to it as in the reference look.
         seaMaterial.SetColor("_Sky", new Color(seaSkyDay.r * horizon.r / day.horizon.r, seaSkyDay.g * horizon.g / day.horizon.g, seaSkyDay.b * horizon.b / day.horizon.b));
     }

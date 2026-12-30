@@ -128,6 +128,7 @@ public static class IslandBuilder
 
         AddDate(island, time);
         AddChair(island);
+        AddPlanetarium(island, time);
 
         Directory.CreateDirectory("Assets/Scenes");
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -436,6 +437,77 @@ public static class IslandBuilder
         s.eyes = new Vector3(-12.05f, 1, 7.56f);
         s.heading = 180;
         s.pitch = -72;
+    }
+
+    /// The switch by the planetarium's door, with what it puts out, and the stars.
+    static void AddPlanetarium(GameObject island, TimeOfDay time)
+    {
+        const int room = 1 << 13; // see SeparateRooms
+        var parts = island.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.transform.parent.name == "MystPlanetarium" && r.enabled).ToArray();
+        var p = new GameObject("Planetarium").AddComponent<Planetarium>();
+        p.time = time;
+        p.transform.position = parts.First(r => r.name == "light_off_sw").bounds.center;
+        p.dome = parts.First(r => r.name == "dome");
+        p.middle = new Vector3(p.dome.bounds.center.x, 1.3f, p.dome.bounds.center.z);
+        p.lights = UnityEngine.Object.FindFirstObjectByType<NearestLights>();
+        p.lamps = p.lights.GetComponentsInChildren<Light>(true).Where(l => (l.cullingMask & room) != 0 && l.name != "offlightbuttonlight"
+            && new Vector2(l.transform.position.x - p.middle.x, l.transform.position.z - p.middle.z).magnitude < p.radius && Mathf.Abs(l.transform.position.y - p.middle.y) < 3).ToArray();
+        var glows = parts.Where(r => r.name.StartsWith("panelfouthlight") || r.name.StartsWith("7pole_light_lens"))
+            .SelectMany(r => Enumerable.Range(0, r.sharedMaterials.Length).Where(i => r.sharedMaterials[i].HasProperty("emissiveFactor") && r.sharedMaterials[i].GetColor("emissiveFactor").maxColorComponent > 0).Select(i => (r, i))).ToArray();
+        p.glows = glows.Select(g => (Renderer)g.r).ToArray();
+        p.glowParts = glows.Select(g => g.i).ToArray();
+        p.beams = parts.Where(r => r.name.StartsWith("7light")).ToArray();
+        foreach (var r in p.glows.Concat(p.beams).Append(p.dome)) GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
+        p.stars = AddStars(p.dome, p.middle);
+        Debug.Log($"Island: planetarium, {p.lamps.Length} lamps, {p.glows.Length} glows, {p.beams.Length} beams");
+    }
+
+    /// Scattered evenly over the dome, just inside it, and turned to the middle of the room. About as many as the game shows at a time.
+    static MeshRenderer AddStars(MeshRenderer dome, Vector3 middle)
+    {
+        const int count = 1400;
+        var shape = dome.GetComponent<MeshFilter>().sharedMesh;
+        var spots = shape.vertices.Select(v => dome.transform.TransformPoint(v)).ToArray();
+        var faces = shape.triangles;
+        var areas = new float[faces.Length / 3];
+        for (int i = 0; i < areas.Length; i++)
+            areas[i] = (i > 0 ? areas[i - 1] : 0) + Vector3.Cross(spots[faces[i * 3 + 1]] - spots[faces[i * 3]], spots[faces[i * 3 + 2]] - spots[faces[i * 3]]).magnitude;
+        var random = new System.Random(1993); // the same sky each time
+        float R() => (float)random.NextDouble();
+        var points = new System.Collections.Generic.List<Vector3>();
+        var corners = new System.Collections.Generic.List<Vector2>();
+        var paces = new System.Collections.Generic.List<Vector2>();
+        var colors = new System.Collections.Generic.List<Color>();
+        var quads = new System.Collections.Generic.List<int>();
+        for (int n = 0; n < count; n++)
+        {
+            float pick = R() * areas[^1];
+            int f = Array.FindIndex(areas, a => a >= pick) * 3;
+            float u = R(), v = R();
+            if (u + v > 1) (u, v) = (1 - u, 1 - v);
+            var at = spots[faces[f]] + u * (spots[faces[f + 1]] - spots[faces[f]]) + v * (spots[faces[f + 2]] - spots[faces[f]]);
+            var turned = Quaternion.LookRotation(middle - at);
+            at += turned * Vector3.forward * .05f;
+            float rare = Mathf.Pow(R(), 5), half = Mathf.Lerp(.009f, .034f, rare);
+            var color = Color.Lerp(new Color(.72f, .82f, 1), new Color(1, .88f, .74f), R()) * Mathf.Lerp(.45f, 1.3f, Mathf.Max(rare, R() * .6f));
+            var pace = new Vector2(R(), Mathf.Lerp(20, 50, R()));
+            foreach (int c in new[] { 0, 1, 2, 2, 1, 3 }) quads.Add(points.Count + c);
+            foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+            {
+                points.Add(at + turned * (Vector3)(corner * half));
+                corners.Add(corner); paces.Add(pace); colors.Add(color);
+            }
+        }
+        var mesh = new Mesh { name = "Stars" };
+        mesh.SetVertices(points); mesh.SetUVs(0, corners); mesh.SetUVs(1, paces); mesh.SetColors(colors);
+        mesh.SetTriangles(quads, 0);
+        var stars = new GameObject("Stars", typeof(MeshFilter), typeof(MeshRenderer)).GetComponent<MeshRenderer>();
+        stars.GetComponent<MeshFilter>().sharedMesh = mesh;
+        stars.sharedMaterial = Asset("Assets/Stars.mat", "Explorer/Stars");
+        stars.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        stars.enabled = false;
+        stars.transform.SetParent(dome.transform.parent, true);
+        return stars;
     }
 
     static void AddDate(GameObject island, TimeOfDay time)

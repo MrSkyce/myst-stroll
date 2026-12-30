@@ -62,6 +62,8 @@ public static class IslandBuilder
         var seenFrom = inLine.Append(Area(-30, -1.5f, -9.4f, -8, 4, -1.8f)).ToArray();
         Transform Part(string name) => island.GetComponentsInChildren<Transform>(true).First(t => t.name == name);
         SetApart(Part("MystMountainPrefab"), Area(-23.4f, -.6f, -7, -16.2f, 2.4f, -3.6f), seenFrom).also = island.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("baseFULLIsland-HallwayHole")).Select(t => t.gameObject).ToArray();
+        // The library's outer wall comes through the ceiling.
+        SetApart(Part("librarybody"), Area(-18.3f, 1.6f, -6.9f, -16.6f, 2.4f, -5.1f), seenFrom);
         var doors = AddDoors(island, solid);
         var elevator = doors.First(d => d.group == "elevator");
         var turning = AddElevator(elevator);

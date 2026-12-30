@@ -15,6 +15,9 @@ public class Ambience : MonoBehaviour
     int ray, side;
     float shelter, buried;
 
+    /// How quiet it is around the player: from the open air (0) to a closed room (1).
+    public static float Quiet { get; private set; }
+
     /// Not part of the scene, so that an older scene has it too.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Begin()
@@ -96,6 +99,7 @@ public class Ambience : MonoBehaviour
         float dt = Time.deltaTime;
         shelter = Mathf.MoveTowards(shelter, Shelter, dt / 1.2f);
         buried = Mathf.MoveTowards(buried, Buried, dt / 1.5f);
+        Quiet = shelter;
 
         float near = 0, pan = 0, all = .001f;
         var right = Camera.main.transform.right;

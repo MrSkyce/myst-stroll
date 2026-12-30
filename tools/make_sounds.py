@@ -89,17 +89,47 @@ def cave():
     return s
 
 
+# What answers under the foot: many short, unrelated resonances, so that no note stands out.
+# lowest and highest pitch, how long they last (s), how much rustles, and up to which pitch
+GROUNDS = {
+    "wood": (85, 900, .026, .30, 2000),
+    "stone": (80, 700, .013, .26, 2800),
+    "metal": (110, 1700, .040, .22, 2400),
+    "earth": (50, 260, .016, .55, 2400),
+}
+
+
+def contact(ground, seconds, press):
+    """One part of the sole landing: a soft push, of `press` seconds, into the ground."""
+    low, high, last, _, _ = GROUNDS[ground]
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    push = np.where(t < press, np.sin(np.pi * np.clip(t / press, 0, 1)) ** 2, 0) * (1 + .5 * noise(seconds, 60, 900))
+    pitches = np.exp(rng.uniform(np.log(low), np.log(high), 40))
+    answer = ring(seconds, pitches, last * rng.uniform(.5, 1.3, 40) * (low / pitches) ** .35, rng.uniform(.3, 1, 40) * (low / pitches) ** .35)
+    s = np.fft.irfft(np.fft.rfft(push, 2 * n) * np.fft.rfft(answer, 2 * n), 2 * n)[:n]
+    return s / np.abs(s).max()
+
+
 def step(ground):
-    v = rng.uniform(.9, 1.12)
-    if ground == "wood":
-        s = ring(.26, [95 * v, 178 * v, 310 * v], [.05, .035, .02], [1, .6, .3]) + .16 * burst(.26, 300, 2200, .018)
-    elif ground == "stone":
-        s = .5 * ring(.2, [120 * v], [.02], [1]) + .30 * burst(.2, 500, 4200, .014) + .12 * burst(.2, 1500, 6000, .03, .045)
-    elif ground == "metal":
-        s = ring(.5, [140 * v, 415 * v, 733 * v, 1190 * v], [.05, .12, .09, .05], [1, .35, .22, .12]) + .1 * burst(.5, 800, 5000, .012)
-    else:  # earth and grass: a rustle with grains in it
-        s = .5 * burst(.3, 90, 500, .035) + .22 * burst(.3, 900, 5200, .05, .02) * (rng.random(int(.3 * RATE)) ** 2)
-    return ends(s)
+    """Heel, then the foot rolling, then the toes, lighter."""
+    length = .42
+    n = int(length * RATE)
+    t = np.arange(n) / RATE
+    _, _, _, rustle, top = GROUNDS[ground]
+    toes = rng.uniform(.085, .125)
+    s = contact(ground, length, rng.uniform(.012, .018))
+    late = contact(ground, length, rng.uniform(.018, .028)) * rng.uniform(.3, .5)
+    k = int(toes * RATE)
+    s[k:] += late[:n - k]
+    # The sole rubbing, in uneven grains, strongest while the foot rolls.
+    grains = np.clip(noise(length, 15, 70 if ground == "earth" else 40), 0, None)
+    s += rustle * noise(length, 250, top) * grains * np.exp(-.5 * ((t - toes * .7) / .055) ** 2)
+    # A hint of the place around: the same, blurred and much weaker.
+    tail = noise(length, 100, 1200) * np.exp(-t / .07) * np.clip(t / .01, 0, 1)
+    blur = np.fft.irfft(np.fft.rfft(s, 2 * n) * np.fft.rfft(tail, 2 * n), 2 * n)[:n]
+    s += {"earth": .02}.get(ground, .07) * blur / np.abs(blur).max()
+    return ends(s, .004, .12)
 
 
 def creak():
@@ -135,9 +165,7 @@ def motor():
 
 for name, make, peak in (("sea", sea, .8), ("wind", wind, .8), ("cave", cave, .8), ("creak", creak, .7), ("grind", grind, .8), ("slide", slide, .7), ("motor", motor, .7)):
     save(name, make(), peak, fine=False)
-for ground in ("wood", "stone", "metal", "earth"):
-    for i in range(5):
-        save(f"step_{ground}{i}", step(ground), .7)
+rng.bit_generator.advance(260280)  # what earlier steps drew: keeps the sounds below as they were
 save("shut_wood", ends(ring(.6, [72, 128, 215, 390], [.09, .07, .04, .02], [1, .8, .4, .2]) + .25 * burst(.6, 200, 1800, .03)), .8)
 save("shut_stone", ends(ring(1., [41, 63, 97], [.2, .15, .08], [1, .8, .4]) + .35 * burst(1., 60, 700, .09)), .85)
 save("shut_metal", ends(ring(1., [118, 287, 502, 911, 1370], [.12, .22, .18, .1, .06], [1, .4, .3, .16, .1]) + .2 * burst(1., 300, 3000, .025)), .75)
@@ -146,4 +174,8 @@ for at, level in ((0, 1), (.055, .6)):
     k = ring(.1, [1450, 2300, 420], [.006, .004, .012], [.6, .4, .8]) + .3 * burst(.1, 1500, 7000, .004)
     click[int(at * RATE):int(at * RATE) + len(k)] += level * k
 save("click", ends(click), .6)
+rng = np.random.default_rng(11)  # apart, so that changing the steps changes nothing else
+for ground in ("wood", "stone", "metal", "earth"):
+    for i in range(8):
+        save(f"step_{ground}{i}", step(ground), .5)
 print(*(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(OUT.glob("*.wav"))), sep="\n")

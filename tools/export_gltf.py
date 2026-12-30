@@ -285,6 +285,7 @@ DROP_NAME = re.compile(r"blocker|imposter|fakeflare|LightGlare|^sea$|^seaHoleFil
 DROP_MAT = re.compile(r"^BlackEmptyBlocker$|vollight|libwalllengthhiright$|^BlueHologram|frash_boad$|atrus_avi_test|^MystImagerRm-noise_light$|^MystImagerRm-Material #(635|257|347)$|^MystIslandExterior-WaterRipplesDouble(OLD)?$", re.I)  # and the round room basin: its other states, all stacked in one place
 TWINS = re.compile(r"^(BigTreeFakeShadow|domeBlackUpdated|spacepoint02open|my_rocket_sphere_outside02|my_tower_controlpanel0[23]|moniter_on02)$")  # other states of an object already there
 def helper(t, name, r):
+    if name == "EmptyBlocker-LibDoorFrame": return False  # closes a crack beside the library's door
     if TWINS.search(name): return True
     if under(t, "my_tower_hint"): return True  # blank wall behind the tower's windows, where the game showed pictures and clues
     if under(t, "rimepillarmaster"): return True  # end-game pedestal, parked through the library porch

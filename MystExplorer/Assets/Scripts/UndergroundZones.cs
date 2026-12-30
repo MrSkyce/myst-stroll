@@ -12,7 +12,8 @@ public class UndergroundZones : MonoBehaviour
         public Bounds[] extent; // the zone lasts while the player is in any of these
         public GameObject[] hideInside; // everything that would get in the way while in this zone
         public bool seesOutside; // also hide what is hidden outdoors
-        public bool sunless; // closed caves: no sunlight at all
+        public bool sunless; // no sunlight at all
+        public bool closed; // caves without a window: black behind any crack
         public GameObject[] keep = new GameObject[0]; // exceptions, when whole groups are hidden
     }
 
@@ -46,6 +47,11 @@ public class UndergroundZones : MonoBehaviour
         modes.Clear(); passable.Clear();
         bool sunless = zone >= 0 && zones[zone].sunless;
         if (sun != null) sun.enabled = !sunless;
+        if (Camera.main != null)
+        {
+            Camera.main.backgroundColor = Color.black;
+            Camera.main.clearFlags = zone >= 0 && zones[zone].closed ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
+        }
         if (zone >= 0) Apply(zones[zone].hideInside, zones[zone].keep, sunless);
         if (zone < 0 || zones[zone].seesOutside) Apply(hideOutside, new GameObject[0], true);
         Current = zone;
